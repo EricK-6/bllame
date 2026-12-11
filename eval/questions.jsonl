@@ -1,0 +1,12 @@
+{"repo": "pallets/click", "question": "Why was colorama removed?", "expect": ["pr:3505", "issue:2986"]}
+{"repo": "pallets/click", "question": "Why is `human_readable_name` deprecated?", "expect": ["pr:3877"]}
+{"repo": "pallets/click", "question": "Why does click warn when a parameter name is a Python keyword?", "expect": ["pr:3866", "issue:3827"]}
+{"repo": "pallets/click", "question": "Why don't the docs and docstrings mention issue or PR numbers anymore?", "expect": ["pr:3905"]}
+{"repo": "pallets/click", "question": "Why did click change how a late KeyboardInterrupt is handled in `Command.main()`?", "expect": ["pr:3818", "issue:3802"]}
+{"repo": "pallets/click", "question": "Why does the pager's temporary file use mode `w` instead of `wb`?", "expect": ["pr:3739"]}
+{"repo": "pallets/click", "question": "Why does the pager start its process without shell=True?", "expect": ["pr:3055", "issue:3039"]}
+{"repo": "pallets/click", "question": "Why does click require flit-core 3.11 or newer to build?", "expect": ["pr:3070"]}
+{"repo": "pallets/click", "question": "Why were the --help option defaults moved from `HelpOption` into the `help_option` decorator?", "expect": ["pr:2840", "issue:2832"]}
+{"repo": "pallets/click", "question": "Why does the bash completion check run bash with `--norc`?", "expect": ["pr:2639"]}
+{"repo": "pallets/click", "question": "Why are positional arguments listed in help even when they have no help text?", "expect": ["pr:3860"]}
+{"repo": "pallets/click", "question": "Why is `isolated_filesystem` deprecated?", "expect": ["pr:3704"]}

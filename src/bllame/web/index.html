@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bLLaMe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff2e7e'/%3E%3Ctext x='16' y='21.5' font-family='Arial' font-weight='700' font-size='14' fill='white' text-anchor='middle'%3EbL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a developer tool shown in demos
+   IDEA a chat with a historian whose notes pin every claim to a dated commit, PR or issue
+   PICTURE the evidence trail: every source on a true time scale, in issue / PR / commit lanes, joined in story order
+   COLOUR ice ground, deep ink, hot pink for citations; teal, violet, green for commits, PRs, issues
+   TYPE Space Grotesk for display, Inter for text, JetBrains Mono for hashes and dates
+   LAYOUT laptop: chat left, evidence panel right, both full height; phone: chat, then evidence */
+:root{color-scheme:light dark;
+--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#ffffff,#0a2d3b);
+--muted:light-dark(#4a6470,#93b3bf);--line:light-dark(#b9d6e0,#1b4555);--soft:light-dark(#eef8fb,#0d3646);
+--accent:#ff2e7e;--accent-soft:light-dark(#ffe0ec,#5c1a3a);
+--commit:light-dark(#1f6f8b,#6cc3e3);--pr:light-dark(#6a46d9,#b39dff);--issue:light-dark(#0b8a5f,#4fd8a5);
+--display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow-x:clip}
+button,select,textarea{font:inherit;color:inherit}
+code{font-family:var(--mono);font-size:.86em;background:var(--soft);border:1px solid var(--line);padding:0 5px;border-radius:5px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px max(24px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.brand{font:700 28px/1 var(--display);letter-spacing:-.02em;margin:0}
+.brand em{font-style:normal;color:var(--accent)}
+.tagline{color:var(--muted);font-size:14px}
+.meta{margin-left:auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px}
+.figs{display:flex;gap:16px;color:var(--muted)}
+.figs b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+select{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.ok i{background:var(--issue)}.pill.bad i{background:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,36%);min-height:0}
+.chat{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.thread{overflow-y:auto;padding:28px max(24px,4vw) 12px;scroll-behavior:smooth}
+.col{max-width:820px;margin:0 auto;display:grid;gap:26px}
+.user{justify-self:end;max-width:80%;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:20px 20px 6px 20px;font-size:16.5px}
+.user code{background:transparent;border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.bot{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
+.av{width:36px;height:36px;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 14px/1 var(--display);letter-spacing:-.02em}
+.body{display:grid;gap:14px}
+.hello h2{font:700 clamp(28px,3.2vw,40px)/1.08 var(--display);letter-spacing:-.02em;margin:2px 0 8px}
+.hello p{margin:0;color:var(--muted);max-width:62ch}
+.sugg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.sugg button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:grid;gap:4px;transition:border-color .15s,transform .15s}
+.sugg button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.sugg small{color:var(--muted);font-size:13px}
+.sugg span{font-weight:500}
+.local{font-size:14px;color:var(--muted)}
+details.steps{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+details.steps summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 0;font-size:14px;color:var(--muted)}
+details.steps summary::-webkit-details-marker{display:none}
+details.steps summary b{color:var(--ink);font-weight:600}
+details.steps summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+details.steps[open] summary::after{transform:rotate(-135deg)}
+ol.log{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:12px}
+ol.log li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
+ol.log b{font-weight:600;font-size:15px}
+ol.log p{margin:2px 0 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;margin-top:1px;background:var(--soft);color:var(--issue)}
+.ic svg{width:12px;height:12px}
+.spin{border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite;background:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip{font:500 12.5px/1.6 var(--mono);padding:0 8px;border-radius:6px;text-decoration:none;border:1px solid currentColor;white-space:nowrap}
+.chip.more{border-style:dashed;color:var(--muted)}
+.k-commit{color:var(--commit)}.k-pr{color:var(--pr)}.k-issue{color:var(--issue)}
+.answer{font-size:16.5px}
+.answer p{margin:0 0 12px}
+.answer p.lead{font-size:19px;line-height:1.5;font-weight:500}
+.answer h3{font:700 15px/1.2 var(--display);margin:18px 0 10px;color:var(--muted)}
+ol.story{list-style:none;margin:0 0 14px;padding:0;display:grid}
+ol.story li{display:grid;grid-template-columns:max-content 18px minmax(0,1fr);gap:0 12px;position:relative;padding-bottom:12px}
+ol.story time{font:500 13.5px/1.8 var(--mono);color:var(--muted);white-space:nowrap}
+ol.story i{position:relative;align-self:stretch}
+ol.story i::before{content:"";position:absolute;left:4px;top:7px;width:10px;height:10px;border-radius:50%;background:currentColor}
+ol.story i::after{content:"";position:absolute;left:8px;top:21px;bottom:-12px;width:2px;background:var(--line)}
+ol.story li:last-child i::after{display:none}
+ol.story div{color:var(--ink)}
+.cite{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;margin:0 1px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font:600 12.5px/1 var(--mono);text-decoration:none;vertical-align:1px;cursor:pointer;border:1px solid transparent}
+a.cite:hover,.cite.on{background:var(--accent);color:#fff}
+.conf{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:15px}
+.conf span{font-weight:600;color:var(--issue);white-space:nowrap}
+.conf em{font-style:normal}
+.foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.foot button{margin-left:auto;background:transparent;border:1px solid var(--line);border-radius:9px;padding:5px 12px;cursor:pointer;font-size:14px}
+.foot button:hover{border-color:var(--ink)}
+.caret::after{content:"";display:inline-block;width:8px;height:18px;margin-left:3px;vertical-align:-3px;background:var(--accent);animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.err{padding:12px 16px;border-radius:12px;background:var(--accent-soft);color:var(--ink)}
+.composer{padding:12px max(24px,4vw) 18px}
+form{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 18px;transition:border-color .15s}
+form:focus-within{border-color:var(--accent)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font-size:16px;line-height:1.5;padding:9px 0;max-height:140px}
+#go{width:44px;height:44px;flex:none;border:0;border-radius:13px;background:var(--accent);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+#go:hover{transform:scale(1.05)}#go:disabled{opacity:.45;cursor:progress;transform:none}
+#go svg{width:20px;height:20px}
+.hint{max-width:820px;margin:8px auto 0;font-size:13px;color:var(--muted);text-align:center}
+aside{background:var(--panel);border-left:1px solid var(--line);display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
+.ahead{padding:24px 24px 6px}
+.ahead h2{font:700 26px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 6px}
+.ahead p{margin:0;color:var(--muted);font-size:15px}
+.fig{position:relative;height:250px;margin:8px 14px 0 24px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig .lane{stroke:var(--line);stroke-width:1}
+.fig .tick{stroke:var(--line);stroke-dasharray:2 4}
+.fig text{font:13px Inter,sans-serif;fill:var(--muted)}
+.fig .lab{font-weight:600;fill:var(--ink)}
+.fig .yr{font:12.5px var(--mono)}
+.fig .tot{font:600 13px var(--mono)}
+.fig .empty{font-size:14px}
+.fig .lead{fill:currentColor;opacity:.38}
+.fig .trail{fill:none;stroke:var(--ink);stroke-opacity:.45;stroke-width:1.6}
+.fig .trail.anim{stroke-dasharray:1;stroke-dashoffset:1;animation:drawline 1.4s ease-out forwards}
+@keyframes drawline{to{stroke-dashoffset:0}}
+.fig .node{cursor:pointer}
+.fig .node circle{fill:currentColor;stroke:var(--panel);stroke-width:2.5;transition:r .2s}
+.fig .node.unc circle{fill:var(--panel);stroke:currentColor;stroke-width:2}
+.fig .node text{font:700 12px var(--mono);fill:var(--panel);text-anchor:middle;pointer-events:none}
+.fig .node.unc text{fill:currentColor}
+.fig .node.on circle{r:15;stroke:var(--accent);stroke-width:3}
+.srcs{overflow-y:auto;padding:10px 24px 24px;display:grid;gap:8px;align-content:start}
+.src{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:inherit;background:var(--panel);transition:border-color .15s,background .3s}
+.src:hover,.src.on{border-color:var(--accent)}
+.src.flash{background:var(--accent-soft)}
+.src.unc{opacity:.62}
+.src .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--kc,var(--muted));font:700 12.5px var(--mono)}
+.src.k-commit{--kc:var(--commit)}.src.k-pr{--kc:var(--pr)}.src.k-issue{--kc:var(--issue)}
+.src.unc .n{background:transparent;border:2px solid var(--kc)}.src.unc .n span{color:var(--kc)}
+.src .n span{color:var(--panel)}
+.src .t{color:var(--ink);font-weight:500;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.src .m{font-size:13px;color:var(--muted);margin-top:3px}
+.src .m b{font-weight:600}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(330px,40%)}.figs{display:none}}
+@media(max-width:760px){html,body{height:auto}body{display:block}main{display:block}.chat{display:block}.thread{overflow:visible;padding:20px 16px}.composer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px 14px}aside{border-left:0;border-top:1px solid var(--line)}.srcs{overflow:visible}.sugg{grid-template-columns:minmax(0,1fr)}.tagline{display:none}header{padding:12px 16px}.ahead{padding:20px 16px 4px}.fig{margin:8px 8px 0 16px}.srcs{padding:10px 16px 24px}.user{max-width:92%}}
+@media(max-width:760px){ol.story li{grid-template-columns:18px minmax(0,1fr);gap:0 10px}ol.story time{grid-column:2}ol.story i{grid-column:1;grid-row:1/3}ol.story div{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fig .trail.anim{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brand">b<em>LL</em>a<em>M</em>e</h1>
+  <span class="tagline">git blame tells you who. bLLaMe tells you why.</span>
+  <div class="meta">
+    <div class="figs" id="figs"></div>
+    <select id="repo" aria-label="Repository"></select>
+    <span class="pill" id="status"><i></i><span>Checking the model</span></span>
+  </div>
+</header>
+<main>
+  <section class="chat">
+    <div class="thread" id="thread"><div class="col" id="col"></div></div>
+    <div class="composer">
+      <form id="f">
+        <textarea id="q" rows="1" autocomplete="off" placeholder="Ask why something in the code is the way it is" aria-label="Question"></textarea>
+        <button id="go" aria-label="Ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </form>
+      <p class="hint">Runs on this machine. Answers cite the repository's own commits, pull requests and issues.</p>
+    </div>
+  </section>
+  <aside>
+    <div class="ahead"><h2>Evidence trail</h2><p id="finding">Every source bLLaMe finds lands here, by date and type.</p></div>
+    <div class="fig" id="tl"></div>
+    <div class="srcs" id="srcs"></div>
+  </aside>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const EXAMPLES = {
+  "pallets/click": [
+    ["A dependency that disappeared", "Why was colorama removed?"],
+    ["An API on its way out", "Why is `isolated_filesystem` deprecated?"],
+    ["A one-character choice", "Why does the pager's temporary file use mode `w` instead of `wb`?"],
+    ["A behaviour change", "Why did click change how a late KeyboardInterrupt is handled in `Command.main()`?"],
+  ],
+};
+const LANES = [["issue", "Issues"], ["pr", "Pull requests"], ["commit", "Commits"]];
+const KIND = { commit: "Commit", pr: "Pull request", issue: "Issue" };
+const DONE = { plan: "Planned the search", dig_code: "Dug through git history", search: "Searched commits, PRs and issues", follow: "Followed the links", grade: "Checked the evidence", answer: "Wrote the answer" };
+const NEXT = { start: "Planning the search", plan: "Digging through git history", dig_code: "Searching commits, PRs and issues", search: "Following the links", follow: "Checking the evidence", grade: "Deciding whether to dig deeper" };
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let stats = {}, model = "", busy = false, active = null;
+const msgs = [];
+
+const refLabel = (e) => e.kind === "commit" ? e.ref.split(":")[1].slice(0, 8) : (e.kind === "pr" ? "PR #" : "#") + e.ref.split(":")[1];
+
+function inline(s, sources) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, list) => list.split(/\s*,\s*/).map((d) => {
+      const src = sources && sources[+d - 1];
+      return src ? `<a class="cite" href="${esc(src.url)}" data-n="${d}">${d}</a>` : `<span class="cite">${d}</span>`;
+    }).join(""));
+}
+
+function renderAnswer(text, sources) {
+  const out = []; let story = [], lead = true;
+  const flush = () => {
+    if (!story.length) return;
+    out.push(`<ol class="story">${story.map(([date, body]) => {
+      const n = (body.match(/\[(\d+)/) || [])[1];
+      const kind = sources && n && sources[n - 1] ? sources[n - 1].kind : "";
+      return `<li class="k-${kind || "none"}"><time>${esc(date)}</time><i></i><div>${inline(body, sources)}</div></li>`;
+    }).join("")}</ol>`);
+    story = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const plain = line.replace(/\*\*/g, "").replace(/^#+\s*/, "");
+    if (/^how it happened:?$/i.test(plain)) { flush(); out.push("<h3>How it happened</h3>"); continue; }
+    const conf = plain.match(/^confidence:\s*(.*)$/i);
+    if (conf) { flush(); out.push(`<p class="conf"><span>Confidence</span><em>${inline(conf[1], sources)}</em></p>`); continue; }
+    const body = line.replace(/^(?:[-*•]|\d+\.)\s+/, "");
+    const dated = body.match(/^\**(\d{4}-\d{2}(?:-\d{2})?)\**\s*[:—–-]?\s*(.*)$/);
+    if (dated) { story.push([dated[1], dated[2]]); continue; }
+    flush();
+    out.push(`<p${lead ? ' class="lead"' : ""}>${inline(body, sources)}</p>`);
+    lead = false;
+  }
+  flush();
+  return out.join("");
+}
+
+async function boot() {
+  const [h, repos] = await Promise.all([
+    fetch("/api/health").then((r) => r.json()).catch(() => null),
+    fetch("/api/repos").then((r) => r.json()).catch(() => []),
+  ]);
+  const ok = h && h.ok && h.chat_model_ready;
+  model = h ? h.chat_model : "";
+  $("status").className = "pill " + (ok ? "ok" : "bad");
+  $("status").lastElementChild.textContent = !h ? "API is down" : !h.ok ? "Ollama is not running" : ok ? `${h.chat_model}, local` : `${h.chat_model} not pulled`;
+  stats = Object.fromEntries(repos.map((r) => [r.repo, r]));
+  $("repo").innerHTML = repos.map((r) => `<option>${esc(r.repo)}</option>`).join("") || "<option>No repository indexed</option>";
+  welcome();
+}
+
+function showFigs() {
+  const s = stats[$("repo").value];
+  $("figs").innerHTML = s ? `<span><b>${fmt(s.commits)}</b> commits</span><span><b>${fmt(s.pull_requests)}</b> PRs</span><span><b>${fmt(s.issues)}</b> issues</span>` : "";
+}
+
+function welcome() {
+  showFigs();
+  const repo = $("repo").value;
+  const list = EXAMPLES[repo] || [];
+  $("col").innerHTML = `<div class="bot hello"><div class="av">bL</div><div class="body">
+    <h2>Ask why ${esc(repo)} is the way it is.</h2>
+    <p>I trace the code back through its commits, pull requests and issues, then tell you the story with every claim linked to its source.</p>
+    ${list.length ? `<div class="sugg">${list.map(([tag, q]) => `<button type="button" data-q="${esc(q)}"><small>${esc(tag)}</small><span>${inline(q)}</span></button>`).join("")}</div>` : ""}
+    <p class="local">${esc(model || "A local model")} on Ollama, with LangGraph, Chroma and your repository's history.</p>
+  </div></div>`;
+  $("col").querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => { $("q").value = b.dataset.q; ask(); }));
+  active = null; msgs.length = 0; panel();
+}
+$("repo").onchange = welcome;
+
+const nearBottom = () => $("thread").scrollHeight - $("thread").scrollTop - $("thread").clientHeight < 160;
+const toBottom = (force) => { if (force || nearBottom()) $("thread").scrollTop = $("thread").scrollHeight; };
+
+function stepRow(node, message, evidence) {
+  const ev = (evidence || []).filter(Boolean);
+  const chips = ev.slice(0, 6).map((e) => `<a class="chip k-${e.kind}" href="${esc(e.url)}" target="_blank" rel="noopener" title="${esc(e.title)}">${esc(refLabel(e))}</a>`).join("")
+    + (ev.length > 6 ? `<span class="chip more">+${ev.length - 6} more</span>` : "");
+  return `<li><i class="ic">${CHECK}</i><div><b>${esc(DONE[node] || node)}</b><p>${inline(message)}</p>${chips ? `<div class="chips">${chips}</div>` : ""}</div></li>`;
+}
+
+function pending(m, label) {
+  m.el.querySelector(".log .wait")?.remove();
+  if (label) m.el.querySelector(".log").insertAdjacentHTML("beforeend", `<li class="wait"><i class="ic spin"></i><div><b>${esc(label)}</b></div></li>`);
+}
+
+function tick(m) {
+  const s = Math.round((Date.now() - m.t0) / 1000);
+  m.el.querySelector("summary").innerHTML = m.done
+    ? `<span>Checked <b>${m.leads.size} leads</b> in ${m.steps} steps, ${s} s</span>`
+    : `<i class="ic spin"></i><span>Investigating, <b>${s} s</b></span>`;
+}
+
+async function ask() {
+  const question = $("q").value.trim();
+  if (!question || busy) return;
+  busy = true; $("go").disabled = true; $("q").value = ""; grow();
+  $("col").querySelector(".hello .sugg")?.remove();
+  $("col").insertAdjacentHTML("beforeend", `<div class="user">${inline(question)}</div>`);
+  const el = document.createElement("div");
+  el.className = "bot"; el.dataset.i = msgs.length;
+  el.innerHTML = `<div class="av">bL</div><div class="body"><details class="steps" open><summary></summary><ol class="log"></ol></details><div class="answer"></div></div>`;
+  $("col").appendChild(el);
+  const m = { el, question, leads: new Map(), sources: [], answer: "", steps: 0, t0: Date.now(), done: false };
+  msgs.push(m); active = m;
+  pending(m, NEXT.start); tick(m); panel(); toBottom(true);
+  const timer = setInterval(() => tick(m), 1000);
+  let text = "";
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, repo: $("repo").value }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const ev = (block.match(/^event: (.*)$/m) || [])[1];
+        const data = JSON.parse((block.match(/^data: (.*)$/m) || [])[1] || "null");
+        if (ev === "step") {
+          m.steps++;
+          for (const e of (data.evidence || []).filter(Boolean)) if (!m.leads.has(e.ref)) m.leads.set(e.ref, e);
+          pending(m, null);
+          m.el.querySelector(".log").insertAdjacentHTML("beforeend", stepRow(data.node, data.message, data.evidence));
+          if (data.node !== "answer") pending(m, NEXT[data.node] || "Working");
+          if (active === m) panel();
+        }
+        if (ev === "token") {
+          if (!text) pending(m, "Writing the answer");
+          text += data;
+          const a = m.el.querySelector(".answer");
+          a.innerHTML = renderAnswer(text); a.classList.add("caret");
+        }
+        if (ev === "done") finish(m, data);
+        if (ev === "error") throw new Error(data.message);
+        toBottom();
+      }
+    }
+  } catch (err) {
+    pending(m, null);
+    m.el.querySelector(".answer").innerHTML = `<p class="err">Something went wrong: ${esc(err.message || err)}</p>`;
+  } finally {
+    clearInterval(timer); m.done = true; tick(m);
+    m.el.querySelector(".answer").classList.remove("caret");
+    busy = false; $("go").disabled = false; $("q").focus();
+  }
+}
+
+function finish(m, data) {
+  m.answer = data.answer; m.sources = data.sources || []; m.done = true; m.fresh = true;
+  pending(m, null);
+  m.el.querySelector("details").open = false;
+  const cited = m.sources.filter((s) => s.cited).length;
+  const a = m.el.querySelector(".answer");
+  a.classList.remove("caret");
+  a.innerHTML = renderAnswer(data.answer, m.sources) +
+    `<div class="foot"><span>${cited} of ${m.sources.length} sources cited. Point at a number to see its source.</span><button type="button" class="copy">Copy answer</button></div>`;
+  a.querySelector(".copy").onclick = (e) => {
+    const refs = m.sources.map((s) => `[${s.n}] ${KIND[s.kind]} ${refLabel(s)}: ${s.title} (${s.date}) ${s.url}`).join("\n");
+    navigator.clipboard?.writeText(`${m.question}\n\n${m.answer}\n\nSources\n${refs}`);
+    e.target.textContent = "Copied";
+    setTimeout(() => (e.target.textContent = "Copy answer"), 1500);
+  };
+  if (active === m) panel();
+  $("thread").scrollTop = m.el.offsetTop - $("col").offsetTop + 8;
+  setTimeout(() => (m.fresh = false), 1600);
+}
+
+function panel() {
+  const m = active;
+  if (!m) {
+    $("finding").textContent = "Every source bLLaMe finds lands here, by date and type.";
+    $("srcs").innerHTML = "";
+  } else if (!m.sources.length) {
+    $("finding").textContent = m.leads.size ? `${m.leads.size} leads found so far. The strongest become sources.` : "Looking for the first leads.";
+    $("srcs").innerHTML = "";
+  } else {
+    const years = m.sources.map((s) => s.date.slice(0, 4));
+    const lo = years.reduce((a, b) => (a < b ? a : b)), hi = years.reduce((a, b) => (a > b ? a : b));
+    $("finding").textContent = `${m.sources.length} sources ${lo === hi ? "from " + lo : `from ${lo} to ${hi}`}, chosen from ${m.leads.size} leads. Filled dots are cited in the answer.`;
+    $("srcs").innerHTML = m.sources.map((s) => `
+      <a class="src k-${s.kind} ${s.cited ? "" : "unc"}" id="src-${s.n}" data-n="${s.n}" href="${esc(s.url)}" target="_blank" rel="noopener">
+        <div class="n"><span>${s.n}</span></div>
+        <div><div class="t">${esc(s.title)}</div>
+        <div class="m"><b>${KIND[s.kind]} ${esc(refLabel(s))}</b>, ${esc(s.date)}${s.cited ? "" : ", not cited"}</div></div>
+      </a>`).join("");
+  }
+  draw();
+}
+
+function draw() {
+  const box = $("tl"), W = box.clientWidth, H = box.clientHeight;
+  if (!W) return;
+  const m = active, L = W < 400 ? 92 : 108, R = 16, T = 10, B = 30, laneH = (H - T - B) / 3;
+  const laneY = (k) => T + laneH * (LANES.findIndex((l) => l[0] === k) + 0.5);
+  const src = m ? m.sources : [];
+  const used = new Set(src.map((s) => s.ref));
+  const leads = m ? [...m.leads.values()].filter((e) => !used.has(e.ref) && e.date) : [];
+  const all = [...src, ...leads];
+  const s = stats[$("repo").value] || {};
+  const totals = { issue: s.issues, pr: s.pull_requests, commit: s.commits };
+  let svg = LANES.map(([k, label]) => {
+    const y = laneY(k);
+    return `<line class="lane" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="lab" x="0" y="${y + 5}">${label}</text>` +
+      (all.length ? "" : `<text class="tot" x="${W - R}" y="${y - 8}" text-anchor="end">${fmt(totals[k])} indexed</text>`);
+  }).join("");
+  if (all.length) {
+    // Story-order scale: half true time, half even spacing, so a burst of activity in one month
+    // stays readable. Year ticks are placed with the same mapping, so dates stay honest.
+    const u = [...new Set((src.length ? src : all).map((e) => Date.parse(e.date)))].sort((p, q) => p - q);
+    const x0 = L + 22, x1 = W - R - 16, n = u.length, span = u[n - 1] - u[0];
+    const pos = u.map((t, i) => n < 2 ? (x0 + x1) / 2 : x0 + (x1 - x0) * (0.45 * (t - u[0]) / (span || 1) + 0.55 * i / (n - 1)));
+    const yearPx = n < 2 ? (x1 - x0) / 4 : null;
+    const x = (t) => {
+      if (n < 2) return pos[0] + (t - u[0]) / 31536e6 * yearPx;
+      if (t <= u[0]) return pos[0] - (u[0] - t) * (pos[1] - pos[0]) / Math.max(u[1] - u[0], 864e5);
+      if (t >= u[n - 1]) return pos[n - 1] + (t - u[n - 1]) * (pos[n - 1] - pos[n - 2]) / Math.max(u[n - 1] - u[n - 2], 864e5);
+      let i = 1; while (u[i] < t) i++;
+      return pos[i - 1] + (pos[i] - pos[i - 1]) * (t - u[i - 1]) / (u[i] - u[i - 1]);
+    };
+    const inside = (v) => v >= L + 4 && v <= W - R;
+    let lastTick = -1e9;
+    for (let yr = new Date(u[0]).getUTCFullYear(); yr <= new Date(u[n - 1]).getUTCFullYear() + 1; yr++) {
+      const xx = x(Date.UTC(yr, 0, 1));
+      if (!inside(xx) || xx - lastTick < 40) continue;
+      lastTick = xx;
+      svg += `<line class="tick" x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T}" y2="${H - B}"/><text class="yr" x="${xx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${yr}</text>`;
+    }
+    if (lastTick < 0) {  // everything inside one year: label months instead
+      const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const d0 = new Date(u[0]);
+      for (let k = -1; k <= 14; k++) {
+        const t = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 1), xx = x(t), d = new Date(t);
+        if (!inside(xx) || xx - lastTick < 78) continue;
+        lastTick = xx;
+        svg += `<line class="tick" x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T}" y2="${H - B}"/><text class="yr" x="${xx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}</text>`;
+      }
+    }
+    svg += leads.map((e) => [e, x(Date.parse(e.date))]).filter(([, v]) => inside(v))
+      .map(([e, v]) => `<circle class="lead k-${e.kind}" cx="${v.toFixed(1)}" cy="${laneY(e.kind)}" r="4.5"/>`).join("");
+    const last = {}, OFF = [0, -24, 24];
+    const pts = src.map((e) => {
+      const px = x(Date.parse(e.date)), prev = last[e.kind];
+      const c = prev && px - prev.x < 26 ? prev.c + 1 : 0;
+      const off = Math.max(-laneH / 2 + 6, Math.min(laneH / 2 - 6, OFF[c % OFF.length]));
+      return (last[e.kind] = { x: px, y: laneY(e.kind) + off, c, e });
+    });
+    const order = [...pts].sort((p, q) => p.e.n - q.e.n);
+    if (order.length > 1) svg += `<path class="trail ${m.fresh ? "anim" : ""}" pathLength="1" d="${order.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")}"/>`;
+    svg += pts.map((p) => `<g class="node k-${p.e.kind} ${p.e.cited ? "" : "unc"}" data-n="${p.e.n}"><title>${esc(p.e.title)}</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"/><text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}">${p.e.n}</text></g>`).join("");
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="Timeline of sources">${svg}</svg>`;
+}
+const ro = new ResizeObserver(() => draw());
+ro.observe($("tl"));
+
+function light(n, flash) {
+  document.querySelectorAll(".on").forEach((e) => e.classList.remove("on"));
+  if (!n) return;
+  document.querySelectorAll(`#tl .node[data-n="${n}"], #src-${n}`).forEach((e) => e.classList.add("on"));
+  if (active) active.el.querySelectorAll(`.cite[data-n="${n}"]`).forEach((e) => e.classList.add("on"));
+  if (flash) {
+    const card = $("src-" + n);
+    if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); }
+  }
+}
+function owner(el) {
+  const b = el.closest(".bot[data-i]");
+  const m = b && msgs[+b.dataset.i];
+  if (m && m !== active) { active = m; panel(); }
+}
+$("col").addEventListener("mouseover", (e) => { const c = e.target.closest("a.cite"); if (c) { owner(c); light(c.dataset.n); } });
+$("col").addEventListener("mouseout", (e) => { if (e.target.closest("a.cite")) light(null); });
+$("col").addEventListener("click", (e) => { const c = e.target.closest("a.cite"); if (!c) return; e.preventDefault(); owner(c); light(c.dataset.n, true); });
+$("srcs").addEventListener("mouseover", (e) => { const c = e.target.closest(".src"); if (c) light(c.dataset.n); });
+$("srcs").addEventListener("mouseout", () => light(null));
+$("tl").addEventListener("mouseover", (e) => { const g = e.target.closest(".node"); if (g) light(g.dataset.n); });
+$("tl").addEventListener("mouseout", () => light(null));
+$("tl").addEventListener("click", (e) => { const g = e.target.closest(".node"); if (g) light(g.dataset.n, true); });
+
+const grow = () => { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 140) + "px"; };
+$("q").addEventListener("input", grow);
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+$("f").onsubmit = (e) => { e.preventDefault(); ask(); };
+boot();
+}
+</script>
+</body>
+</html>

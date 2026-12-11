@@ -1,0 +1,46 @@
+{
+  "id": "BllameAsk0000001",
+  "name": "bLLaMe · ask over a webhook",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "nodes": [
+    {
+      "id": "9a7e3c10-6f2b-4c5d-8e9f-1a2b3c4d5e01",
+      "name": "Question in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "2f8d6b1a-9c3e-4f7a-b5d2-6e8c4a1f0b02",
+      "notes": "POST {\"question\": \"...\", \"repo\": \"owner/name\"}. Swap this for a Slack, Discord or Telegram trigger to ask from chat.",
+      "parameters": { "httpMethod": "POST", "path": "bllame-ask", "responseMode": "responseNode", "options": {} }
+    },
+    {
+      "id": "9a7e3c10-6f2b-4c5d-8e9f-1a2b3c4d5e02",
+      "name": "Investigate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/api/ask/sync",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ question: $json.body.question, repo: $json.body.repo || null }) }}",
+        "options": { "timeout": 300000 }
+      }
+    },
+    {
+      "id": "9a7e3c10-6f2b-4c5d-8e9f-1a2b3c4d5e03",
+      "name": "Reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [520, 0],
+      "parameters": { "respondWith": "firstIncomingItem", "options": {} }
+    }
+  ],
+  "connections": {
+    "Question in": { "main": [[{ "node": "Investigate", "type": "main", "index": 0 }]] },
+    "Investigate": { "main": [[{ "node": "Reply", "type": "main", "index": 0 }]] }
+  }
+}

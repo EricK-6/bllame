@@ -1,0 +1,119 @@
+"""Tests for the deterministic parts: no Ollama, no network, no repository needed."""
+
+import pytest
+
+from bllame.agent import Evidence, fix_citations, with_context
+from bllame.config import parse_repo, repo_slug
+from bllame.ingest import chunk, clean
+from bllame.store import ISSUE_MENTION, PR_IN_SUBJECT
+
+
+def ev(ref: str, via: str = 'matched "q"', score: float = 0.5) -> Evidence:
+    kind = ref.split(":")[0]
+    return Evidence(ref=ref, kind=kind, title=ref, date="2026-01-01", url="", text="", via=via, score=score)
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("pallets/click", ("pallets", "click")),
+        ("https://github.com/pallets/click", ("pallets", "click")),
+        ("https://github.com/pallets/click.git", ("pallets", "click")),
+        ("encode/httpx/", ("encode", "httpx")),
+    ],
+)
+def test_parse_repo(raw, expected):
+    assert parse_repo(raw) == expected
+
+
+def test_parse_repo_rejects_garbage():
+    with pytest.raises(ValueError):
+        parse_repo("not a repo")
+
+
+def test_repo_slug_is_path_safe():
+    assert repo_slug("pallets/click") == "pallets__click"
+
+
+@pytest.mark.parametrize(
+    "subject, pr",
+    [
+        ("remove colorama (#3505)", 3505),
+        ("Merge pull request #1784 from pallets/windows-requires-colorama", 1784),
+        ("remove colorama", None),
+    ],
+)
+def test_pr_number_in_commit_subject(subject, pr):
+    m = PR_IN_SUBJECT.search(subject)
+    assert (int(m.group(1) or m.group(2)) if m else None) == pr
+
+
+def test_issue_mentions():
+    text = "fixes #12, see gh-34 and (#56). Not a#78 or #abc."
+    assert [int(n) for n in ISSUE_MENTION.findall(text)] == [12, 34, 56]
+
+
+def test_clean_strips_template_comments():
+    assert clean("Hi\n<!-- fill this in -->\n\n\n\nThere") == "Hi\n\nThere"
+
+
+def test_chunk_repeats_header_and_respects_size():
+    body = "\n\n".join(f"paragraph {i} " + "x" * 300 for i in range(12))
+    chunks = chunk("PR #1: title", body, size=1000)
+    assert len(chunks) > 1
+    assert all(c.startswith("PR #1: title\n\n") for c in chunks)
+    assert all(len(c) <= 1000 + len("PR #1: title\n\n") + 400 for c in chunks)
+
+
+def test_chunk_splits_one_giant_paragraph():
+    chunks = chunk("H", "y" * 3500, size=1000)
+    assert len(chunks) == 4
+
+
+def test_chunk_empty_body_keeps_header():
+    assert chunk("Issue #9: crash", "") == ["Issue #9: crash"]
+
+
+ITEMS = [ev("commit:745464765a3fc9ddd5f9"), ev("pr:3505"), ev("issue:2986")]
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("plain [1] and [2, 3]", "plain [1] and [2, 3]"),
+        ("by hash [74546476]", "by hash [1]"),
+        ("all-digit hash [745464765]", "all-digit hash [1]"),
+        ("by number [PR #3505] and [#2986]", "by number [2] and [3]"),
+        ("mixed [74546476, PR #3505]", "mixed [1][2]"),
+        ("unknown [deadbeef1] and [note]", "unknown [deadbeef1] and [note]"),
+    ],
+)
+def test_fix_citations(text, expected):
+    assert fix_citations(text, ITEMS) == expected
+
+
+def test_context_pulls_in_merging_pr_and_its_issue():
+    evidence = {
+        e["ref"]: e
+        for e in [
+            ev("commit:745464765a3fc9ddd5f9"),
+            ev("pr:3505", via="merged commit 74546476"),
+            ev("issue:2986", via="closed by PR #3505"),
+            ev("pr:1", via="merged commit 00000000"),
+        ]
+    }
+    assert with_context(["commit:745464765a3fc9ddd5f9"], evidence) == [
+        "commit:745464765a3fc9ddd5f9",
+        "pr:3505",
+        "issue:2986",
+    ]
+
+
+def test_context_pulls_in_fixing_pr_for_an_issue():
+    evidence = {e["ref"]: e for e in [ev("issue:3740"), ev("pr:3739", via="fixes issue #3740")]}
+    assert with_context(["issue:3740"], evidence) == ["issue:3740", "pr:3739"]
+
+
+def test_context_respects_cap():
+    evidence = {f"pr:{i}": ev(f"pr:{i}") for i in range(10)}
+    assert len(with_context(list(evidence), evidence, cap=7)) == 7

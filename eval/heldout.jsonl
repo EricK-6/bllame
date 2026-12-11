@@ -1,0 +1,8 @@
+{"repo": "pallets/click", "question": "Why does `CliRunner.invoke` have a `context_settings` parameter?", "expect": ["pr:3896"]}
+{"repo": "pallets/click", "question": "Why does CliRunner echo the \\x04 input byte as ^D?", "expect": ["pr:3878"]}
+{"repo": "pallets/click", "question": "Why doesn't the error hint show (env var: '') for an empty envvar anymore?", "expect": ["pr:3884"]}
+{"repo": "pallets/click", "question": "Why does `Choice` normalize tokens when the choices are enums?", "expect": ["pr:2796", "issue:2210"]}
+{"repo": "pallets/click", "question": "Why were unused constants removed from `_winconsole`?", "expect": ["pr:3817"]}
+{"repo": "pallets/click", "question": "Why is the pager command resolved only once in `_pager_contextmanager`?", "expect": ["pr:3776"]}
+{"repo": "pallets/click", "question": "Why is `UNSET` turned into None only after all options are parsed?", "expect": ["pr:3079"]}
+{"repo": "pallets/click", "question": "Why do Fish shell completions treat quoted values specially?", "expect": ["pr:3013", "issue:2995"]}

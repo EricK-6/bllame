@@ -1,0 +1,105 @@
+{
+  "id": "BllameSync000001",
+  "name": "bLLaMe · keep the index fresh",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "nodes": [
+    {
+      "id": "5d0f0a4e-1b1e-4a4e-9a51-0b7f3f1c0a01",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 15 }] } }
+    },
+    {
+      "id": "5d0f0a4e-1b1e-4a4e-9a51-0b7f3f1c0a02",
+      "name": "GitHub webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 220],
+      "webhookId": "7c1b2f4e-4d7e-4b8a-9a0e-3f5d1c2b9a01",
+      "parameters": { "httpMethod": "POST", "path": "bllame-github", "responseMode": "onReceived", "options": {} }
+    },
+    {
+      "id": "5d0f0a4e-1b1e-4a4e-9a51-0b7f3f1c0a03",
+      "name": "Sync new history",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/api/sync",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={}",
+        "options": { "timeout": 900000 }
+      }
+    },
+    {
+      "id": "5d0f0a4e-1b1e-4a4e-9a51-0b7f3f1c0a04",
+      "name": "Forward event to bLLaMe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 220],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/api/github/webhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5d0f0a4e-1b1e-4a4e-9a51-0b7f3f1c0a05",
+      "name": "Anything new?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [520, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "b2a8c7de-58f1-4c1e-8f43-0d1e5a8b7c11",
+              "leftValue": "={{ $json.new_items }}",
+              "rightValue": 0,
+              "operator": { "type": "number", "operation": "gt" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5d0f0a4e-1b1e-4a4e-9a51-0b7f3f1c0a06",
+      "name": "Summarize the update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [780, -20],
+      "notes": "Connect Slack, Discord, Telegram or Email here to announce new history.",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1f9a0c2-3b4d-4e5f-8a9b-0c1d2e3f4a51",
+              "name": "message",
+              "value": "=bLLaMe indexed {{ $json.commits }} commits, {{ $json.prs }} PRs and {{ $json.issues }} issues for {{ $json.repo }}.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": { "main": [[{ "node": "Sync new history", "type": "main", "index": 0 }]] },
+    "GitHub webhook": { "main": [[{ "node": "Forward event to bLLaMe", "type": "main", "index": 0 }]] },
+    "Sync new history": { "main": [[{ "node": "Anything new?", "type": "main", "index": 0 }]] },
+    "Anything new?": { "main": [[{ "node": "Summarize the update", "type": "main", "index": 0 }], []] }
+  }
+}
