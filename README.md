@@ -1,5 +1,7 @@
 # bLLaMe
 
+[![CI](https://github.com/EricK-6/bllame/actions/workflows/ci.yml/badge.svg)](https://github.com/EricK-6/bllame/actions/workflows/ci.yml)
+
 **`git blame` tells you who. bLLaMe tells you why.**
 
 The name is `blame` with an LLM inside it: b**LL**a**M**e.
@@ -48,9 +50,9 @@ Measured on an 8 GB M2 MacBook with `qwen3:4b-instruct`. Each question's real an
 | Set | Questions | Found | Cited | Median time |
 |---|---|---|---|---|
 | Development (used to tune the agent) | 12 | 12/12 | 12/12 | 33 s |
-| Held-out (written before any run, never tuned on) | 8 | 8/8 | 7/8 | 115 s* |
+| Held-out (written before any run, never tuned on) | 8 | 8/8 | 7/8 | 75 s* |
 
-\* The held-out run happened while the machine was swapping heavily (14 GB of swap in use, with n8n, a browser and the API server open). The development run, with less memory pressure, had a median of 33 s.
+\* The held-out set was last run with 5.6 GB of swap already in use (the editor, a browser and the API server open), which slows a 4B model on 8 GB of RAM. An earlier run under heavier swap took a median of 115 s; the development run, with less memory pressure, took 33 s.
 
 The first version scored 5/12 on the development set. The evaluation showed why: `git log -S` hits from file moves and changelog rewrites outranked the PRs that held the real reasons. Ranking all evidence on a single similarity scale, and following links in both directions, fixed that. The held-out set checks that the fix generalizes and isn't overfitted to those 12 questions.
 
@@ -95,7 +97,7 @@ flowchart LR
 | `dig_code` | `git log -S <term>` finds the commits that introduced or changed a term in the code (the oldest one is usually the origin). Docs, changelogs and sweeping commits (more than 20 files) are skipped: they change a word's count without saying anything about why. Named files get their recent history. | no |
 | `search` | Semantic search over commit messages, PR and issue text, including discussions and review comments. | embeddings only |
 | `follow` | Walks the links both ways: commit → the PR that merged it → the issue it closes, and issue → the PR that fixed it. Anything older than the import is fetched live from GitHub. | no |
-| `grade` | Picks the relevant evidence and decides whether it explains *why* or only *what*. If not enough, it writes a new query and loops (at most 2 extra rounds, and only for a query it hasn't tried). | yes |
+| `grade` | Picks the relevant evidence and decides whether it explains *why* or only *what*. Near-duplicate issues or PRs (a re-filed bug, a reopened PR) are merged so they don't take two source slots. If not enough, it writes a new query and loops (at most 2 extra rounds, and only for a query it hasn't tried). | yes |
 | `answer` | Writes a dated story from the evidence, in chronological order, citing `[n]`. Citations that point at nothing are flagged, not hidden. | yes |
 
 **Design choices:**
@@ -160,7 +162,10 @@ GitHub can't reach `localhost`. For live webhooks, run a free tunnel (`cloudflar
 uv run bllame eval eval/questions.jsonl    # development set
 uv run bllame eval eval/heldout.jsonl      # held-out set
 uv run pytest                               # unit tests (no Ollama or network needed)
+uv run ruff check                           # lint
 ```
+
+GitHub Actions runs the lint and unit tests on every push.
 
 Each JSONL line is `{"repo": ..., "question": ..., "expect": ["pr:123", "issue:45"]}`. Results are written to `eval/results-<set>.json`.
 

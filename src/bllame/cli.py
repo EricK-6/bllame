@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -29,7 +29,7 @@ def ingest(
 @app.command()
 def ask(
     question: Annotated[str, typer.Argument(help='e.g. "Why does click strip ANSI codes on Windows?"')],
-    repo: Annotated[Optional[str], typer.Option(help="GitHub repo; optional if only one is indexed")] = None,
+    repo: Annotated[str | None, typer.Option(help="GitHub repo; optional if only one is indexed")] = None,
 ) -> None:
     """Investigate a question and print the cited answer, showing each step as it happens."""
     from .agent import investigate_stream
@@ -87,7 +87,7 @@ def stats() -> None:
 @app.command(name="eval")
 def evaluate(
     path: Annotated[str, typer.Argument(help="JSONL file of questions")] = "eval/questions.jsonl",
-    only: Annotated[Optional[int], typer.Option(help="Run only the first N questions")] = None,
+    only: Annotated[int | None, typer.Option(help="Run only the first N questions")] = None,
 ) -> None:
     """Measure how often the investigation finds and cites the known source."""
     from .evaluate import run

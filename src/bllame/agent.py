@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import operator
 import re
+from difflib import SequenceMatcher
 from functools import cache
 from typing import Annotated, TypedDict
 
@@ -125,7 +126,7 @@ def rescore(state: State, found: dict[str, Evidence]) -> dict[str, Evidence]:
     vecs = np.array(store.embeddings().embed_documents([found[r]["text"][:1500] for r in refs]))
     q = np.array(state["qvec"])
     sims = vecs @ q / (np.linalg.norm(vecs, axis=1) * np.linalg.norm(q) + 1e-9)
-    for ref, sim in zip(refs, sims):
+    for ref, sim in zip(refs, sims, strict=True):
         how = found[ref]["via"].split()[0]
         found[ref]["score"] = round(float(sim) + PRIOR.get(how, 0.0), 4)
     return found
@@ -434,13 +435,20 @@ def grade(state: State) -> dict:
         relevant = [e["ref"] for e in cands[:4]]
     if cands[0]["ref"] not in relevant:  # the best match is never dropped by a small grader
         relevant.insert(0, cands[0]["ref"])
-    relevant = with_context(relevant, state.get("evidence", {}))
+    evidence = state.get("evidence", {})
+    deduped = drop_duplicates(relevant, evidence)
+    dropped = len(dict.fromkeys(relevant)) - len(deduped)
+    widened = with_context(deduped, evidence)
+    relevant = drop_duplicates(widened, evidence)
+    dropped += len(widened) - len(relevant)
 
     # Only dig again for a genuinely new query; repeating one finds the same things.
     asked = {_norm(q) for q in state.get("queries_done", [])} | {_norm(state["question"])}
     rounds = state.get("rounds", 0)
     again = bool(not enough and next_query and _norm(next_query) not in asked and rounds < MAX_ROUNDS)
     msg = f"{len(relevant)} of {len(cands)} items are relevant"
+    if dropped:
+        msg += f", after merging {dropped} near-duplicate{'s' if dropped > 1 else ''}"
     msg += f"; not enough yet, digging again for '{next_query}'" if again else "; enough to explain"
     update = {"relevant": relevant, "next_step": "search" if again else "answer"}
     update |= step("grade", msg, refs=relevant)
@@ -468,6 +476,30 @@ def with_context(relevant: list[str], evidence: dict[str, Evidence], cap: int = 
                         if issue["via"] == f"closed by PR #{ev['ref'].split(':')[1]}" and issue["ref"] not in out:
                             out.insert(out.index(ev["ref"]) + 1, issue["ref"])
     return out[:cap]
+
+
+DUPLICATE_TITLE = 0.9  # title similarity at which two issues (or two PRs) count as one
+
+
+def drop_duplicates(refs: list[str], evidence: dict[str, Evidence]) -> list[str]:
+    """Two issues, or two PRs, with nearly the same title are one story told twice: a re-filed
+    bug, a reopened PR. Keep the first, which ranks higher, so the duplicate does not take a
+    source slot. Commits are left alone: unrelated commits often share generic titles."""
+    kept: list[str] = []
+    seen: list[tuple[str, str]] = []
+    for ref in dict.fromkeys(refs):
+        ev = evidence.get(ref)
+        if not ev:
+            continue
+        title = _norm(ev["title"])
+        if ev["kind"] != "commit" and any(
+            kind == ev["kind"] and SequenceMatcher(None, title, other).ratio() >= DUPLICATE_TITLE
+            for kind, other in seen
+        ):
+            continue
+        kept.append(ref)
+        seen.append((ev["kind"], title))
+    return kept
 
 
 def after_grade(state: State) -> str:

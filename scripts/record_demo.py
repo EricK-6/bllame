@@ -62,7 +62,6 @@ async def main(question: str, out_mp4: str) -> None:
             await page.wait_for_timeout(2600)
         await page.mouse.move(1180, 520)
         await page.wait_for_timeout(1800)
-        end = (await cdp.send("Runtime.evaluate", {"expression": "performance.timeOrigin + performance.now()"}))
         await cdp.send("Page.stopScreencast")
         await ctx.close()
         await browser.close()

@@ -2,7 +2,7 @@
 
 import pytest
 
-from bllame.agent import Evidence, fix_citations, with_context
+from bllame.agent import Evidence, drop_duplicates, fix_citations, with_context
 from bllame.config import parse_repo, repo_slug
 from bllame.ingest import chunk, clean
 from bllame.store import ISSUE_MENTION, PR_IN_SUBJECT
@@ -117,3 +117,28 @@ def test_context_pulls_in_fixing_pr_for_an_issue():
 def test_context_respects_cap():
     evidence = {f"pr:{i}": ev(f"pr:{i}") for i in range(10)}
     assert len(with_context(list(evidence), evidence, cap=7)) == 7
+
+
+def titled(ref: str, title: str) -> Evidence:
+    e = ev(ref)
+    e["title"] = title
+    return e
+
+
+def test_duplicates_merge_a_refiled_issue():
+    evidence = {e["ref"]: e for e in [
+        titled("issue:3416", "_pipepager mis-detects raw-mode flag, enabling color from any 'r'/'R' substring"),
+        titled("issue:3417", "_pipepager mis-detects raw-mode flag, enabling colour from any 'r'/'R' substring"),
+        titled("issue:3731", "echo_via_pager on Windows fails with WinError 32"),
+    ]}
+    assert drop_duplicates(["issue:3416", "issue:3417", "issue:3731"], evidence) == ["issue:3416", "issue:3731"]
+
+
+def test_duplicates_keep_a_pr_and_its_issue_with_the_same_title():
+    evidence = {e["ref"]: e for e in [titled("issue:3700", "Deprecate isolated_filesystem()"), titled("pr:3704", "Deprecate isolated_filesystem()")]}
+    assert drop_duplicates(["issue:3700", "pr:3704"], evidence) == ["issue:3700", "pr:3704"]
+
+
+def test_duplicates_leave_commits_alone():
+    evidence = {e["ref"]: e for e in [titled("commit:aaaa1111", "Merge branch 'stable'"), titled("commit:bbbb2222", "Merge branch 'stable'")]}
+    assert drop_duplicates(["commit:aaaa1111", "commit:bbbb2222"], evidence) == ["commit:aaaa1111", "commit:bbbb2222"]
