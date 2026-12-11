@@ -49,10 +49,10 @@ Measured on an 8 GB M2 MacBook with `qwen3:4b-instruct`. Each question's real an
 
 | Set | Questions | Found | Cited | Median time |
 |---|---|---|---|---|
-| Development (used to tune the agent) | 12 | 12/12 | 12/12 | 33 s |
+| Development (used to tune the agent) | 12 | 12/12 | 12/12 | 60 s* |
 | Held-out (written before any run, never tuned on) | 8 | 8/8 | 7/8 | 75 s* |
 
-\* The held-out set was last run with 5.6 GB of swap already in use (the editor, a browser and the API server open), which slows a 4B model on 8 GB of RAM. An earlier run under heavier swap took a median of 115 s; the development run, with less memory pressure, took 33 s.
+\* Both sets were last run with the 8 GB machine already deep in swap (5.6 to 7.9 GB in use, with the editor, a browser and the API server open), which slows a 4B model. An earlier development run with less memory pressure took a median of 33 s per question.
 
 The first version scored 5/12 on the development set. The evaluation showed why: `git log -S` hits from file moves and changelog rewrites outranked the PRs that held the real reasons. Ranking all evidence on a single similarity scale, and following links in both directions, fixed that. The held-out set checks that the fix generalizes and isn't overfitted to those 12 questions.
 
