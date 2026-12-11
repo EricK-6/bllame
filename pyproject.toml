@@ -3,6 +3,8 @@ name = "bllame"
 version = "0.1.0"
 description = "Ask why your code is the way it is: a local agent over git history, PRs and issues."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Dohyun Kim", email = "dohyunkim290106@gmail.com" }
 ]

@@ -191,3 +191,7 @@ Each JSONL line is `{"repo": ..., "question": ..., "expect": ["pr:123", "issue:4
 - Commits are linked to PRs three ways: a `(#123)` suffix, GitHub's PR commit list, and the branch a merge commit brought in. A repo that rebases without any of those loses the commit → PR hop.
 - If the project folder is in iCloud-synced Documents on macOS, iCloud marks `.venv` files hidden and Python skips the hidden `.pth` file, so `import bllame` fails. Use a `.venv.nosync` folder (`uv venv .venv.nosync && ln -s .venv.nosync .venv`) or keep the project outside iCloud.
 - A 4B model writes plainly and sometimes misses nuance in long discussions. A bigger model is one environment variable away.
+
+## License
+
+[MIT](LICENSE)
