@@ -4,145 +4,202 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bLLaMe</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff2e7e'/%3E%3Ctext x='16' y='21.5' font-family='Arial' font-weight='700' font-size='14' fill='white' text-anchor='middle'%3EbL%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2324283b'/%3E%3Ctext x='16' y='21.5' font-family='Arial' font-weight='700' font-size='14' fill='%239ece6a' text-anchor='middle'%3EbL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a developer tool shown in demos
-   IDEA a chat with a historian whose notes pin every claim to a dated commit, PR or issue
-   PICTURE the evidence trail: every source on a true time scale, in issue / PR / commit lanes, joined in story order
-   COLOUR ice ground, deep ink, hot pink for citations; teal, violet, green for commits, PRs, issues
-   TYPE Space Grotesk for display, Inter for text, JetBrains Mono for hashes and dates
-   LAYOUT laptop: chat left, evidence panel right, both full height; phone: chat, then evidence */
+/* VOICE  a developer tool, shown in demos
+   IDEA   each question opens a case file; the answer reads like `git blame` for a decision:
+          a gutter of dates and refs, then the claim, every claim pinned to its source
+   PICTURE the evidence trail: every source on a time scale, in issue / PR / commit lanes, joined in story order
+   COLOUR Tokyo Night: Storm for dark, Light for light, matching the editor this is built in.
+          Green is the accent: the LLM in the logo, and "this claim is cited". Blue is the one action (Ask).
+          Cyan, magenta, yellow name commits, PRs and issues everywhere they appear; orange warns
+   TYPE   IBM Plex: Sans for reading, Sans Condensed for questions and headings, Mono only for real
+          git identifiers (hashes, refs, dates)
+   LAYOUT laptop: case files left, evidence right, both full height; phone: case files, then evidence
+   RULES  boxes only around things that open and close; no avatars; no decoration that carries no meaning */
 :root{color-scheme:light dark;
---bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#ffffff,#0a2d3b);
---muted:light-dark(#4a6470,#93b3bf);--line:light-dark(#b9d6e0,#1b4555);--soft:light-dark(#eef8fb,#0d3646);
---accent:#ff2e7e;--accent-soft:light-dark(#ffe0ec,#5c1a3a);
---commit:light-dark(#1f6f8b,#6cc3e3);--pr:light-dark(#6a46d9,#b39dff);--issue:light-dark(#0b8a5f,#4fd8a5);
---display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+--bg:light-dark(#e6e7ed,#24283b);--panel:light-dark(#d6d8df,#1f2335);--ink:light-dark(#343b58,#c0caf5);
+--muted:light-dark(#565a6e,#9aa5ce);--line:light-dark(#c1c2c7,#3b4261);--soft:light-dark(#cbcdd6,#292e42);
+--accent:light-dark(#385f0d,#9ece6a);--accent-fill:light-dark(#4b7518,#9ece6a);--on-accent:light-dark(#ffffff,#1a1b26);
+--accent-soft:light-dark(#d2dec4,#34433a);--blue:light-dark(#2959aa,#7aa2f7);--on-blue:light-dark(#ffffff,#1a1b26);
+--commit:light-dark(#00607a,#7dcfff);--pr:light-dark(#65359d,#bb9af7);--issue:light-dark(#7c500f,#e0af68);--amber:light-dark(#87431c,#ff9e64);
+--sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;--display:"IBM Plex Sans Condensed","IBM Plex Sans",ui-sans-serif,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);display:grid;grid-template-rows:auto minmax(0,1fr);overflow-x:clip}
 button,select,textarea{font:inherit;color:inherit}
-code{font-family:var(--mono);font-size:.86em;background:var(--soft);border:1px solid var(--line);padding:0 5px;border-radius:5px;overflow-wrap:anywhere}
-header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px max(24px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
-.brand{font:700 28px/1 var(--display);letter-spacing:-.02em;margin:0}
-.brand em{font-style:normal;color:var(--accent)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+
+/* header */
+header{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:12px max(24px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.brand{font:700 27px/1 var(--display);letter-spacing:-.01em;margin:0}
+.brand em{font-style:normal;color:var(--accent-fill)}
 .tagline{color:var(--muted);font-size:14px}
-.meta{margin-left:auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px}
-.figs{display:flex;gap:16px;color:var(--muted)}
-.figs b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-select{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14px}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
-.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.pill.ok i{background:var(--issue)}.pill.bad i{background:var(--accent)}
+.meta{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:500}
+.status{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--muted)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status.ok i{background:var(--accent-fill)}.status.bad{color:var(--ink)}.status.bad i{background:var(--amber);box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 25%,transparent)}
+.theme{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);background:transparent;border-radius:8px;color:var(--muted)}
+.theme:hover{color:var(--ink);border-color:var(--muted)}
+.theme svg{width:17px;height:17px}
+
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,36%);min-height:0}
 .chat{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
-.thread{overflow-y:auto;padding:28px max(24px,4vw) 12px;scroll-behavior:smooth}
-.col{max-width:820px;margin:0 auto;display:grid;gap:26px}
-.user{justify-self:end;max-width:80%;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:20px 20px 6px 20px;font-size:16.5px}
-.user code{background:transparent;border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
-.bot{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
-.av{width:36px;height:36px;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 14px/1 var(--display);letter-spacing:-.02em}
-.body{display:grid;gap:14px}
-.hello h2{font:700 clamp(28px,3.2vw,40px)/1.08 var(--display);letter-spacing:-.02em;margin:2px 0 8px}
-.hello p{margin:0;color:var(--muted);max-width:62ch}
-.sugg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
-.sugg button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:grid;gap:4px;transition:border-color .15s,transform .15s}
-.sugg button:hover{border-color:var(--accent);transform:translateY(-1px)}
-.sugg small{color:var(--muted);font-size:13px}
-.sugg span{font-weight:500}
-.local{font-size:14px;color:var(--muted)}
-details.steps{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+.thread{overflow-y:auto;padding:36px max(24px,4vw) 16px;scroll-behavior:smooth}
+.col{max-width:760px;margin:0 auto;display:grid;gap:56px}
+
+/* welcome */
+.hello h2{font:600 clamp(30px,3.4vw,44px)/1.05 var(--display);letter-spacing:-.015em;margin:0 0 14px}
+.hello h2 span{overflow-wrap:anywhere}
+.hello p{margin:0 0 6px;color:var(--muted);max-width:60ch}
+.sugg{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.sugg li{border-bottom:1px solid var(--line)}
+.sugg li:nth-child(odd){border-right:1px solid var(--line)}
+.sugg button{width:100%;height:100%;text-align:left;background:transparent;border:0;padding:16px 18px 16px 0;display:grid;gap:3px;align-content:start}
+.sugg li:nth-child(even) button{padding-left:18px}
+.sugg button:hover .q1{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.sugg .q1{font-weight:500;line-height:1.45}
+.sugg small{color:var(--muted);font-size:13.5px}
+.empty-note{margin-top:22px;padding:16px 18px;border-left:3px solid var(--amber);background:var(--panel)}
+.empty-note p{color:var(--ink)}
+
+/* one case: question, investigation, answer */
+.case{display:grid;gap:16px}
+.case>h2{font:600 clamp(23px,2.2vw,28px)/1.2 var(--display);letter-spacing:-.01em;margin:0;padding-top:22px;border-top:2px solid var(--ink)}
+.case>h2 code{font-size:.8em;background:var(--soft)}
+details.steps{border:1px solid var(--line);border-radius:10px;padding:0 16px;background:var(--panel)}
 details.steps summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 0;font-size:14px;color:var(--muted)}
 details.steps summary::-webkit-details-marker{display:none}
-details.steps summary b{color:var(--ink);font-weight:600}
-details.steps summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+details.steps summary b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+details.steps summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
 details.steps[open] summary::after{transform:rotate(-135deg)}
-ol.log{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:12px}
-ol.log li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
+ol.log{list-style:none;margin:2px 0 14px;padding:0;display:grid;gap:12px}
+ol.log li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}
 ol.log b{font-weight:600;font-size:15px}
-ol.log p{margin:2px 0 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
-.ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;margin-top:1px;background:var(--soft);color:var(--issue)}
-.ic svg{width:12px;height:12px}
-.spin{border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite;background:none}
+ol.log p{margin:1px 0 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;margin-top:3px;color:var(--accent)}
+.ic svg{width:14px;height:14px}
+.spin{border:2px solid var(--line);border-top-color:var(--ink);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-.chip{font:500 12.5px/1.6 var(--mono);padding:0 8px;border-radius:6px;text-decoration:none;border:1px solid currentColor;white-space:nowrap}
+.chip{font:500 12.5px/1.7 var(--mono);padding:0 7px;border-radius:5px;text-decoration:none;border:1px solid color-mix(in srgb,currentColor 45%,transparent);white-space:nowrap}
+.chip:hover{border-color:currentColor}
 .chip.more{border-style:dashed;color:var(--muted)}
 .k-commit{color:var(--commit)}.k-pr{color:var(--pr)}.k-issue{color:var(--issue)}
+
+/* the answer */
 .answer{font-size:16.5px}
-.answer p{margin:0 0 12px}
-.answer p.lead{font-size:19px;line-height:1.5;font-weight:500}
-.answer h3{font:700 15px/1.2 var(--display);margin:18px 0 10px;color:var(--muted)}
-ol.story{list-style:none;margin:0 0 14px;padding:0;display:grid}
-ol.story li{display:grid;grid-template-columns:max-content 18px minmax(0,1fr);gap:0 12px;position:relative;padding-bottom:12px}
-ol.story time{font:500 13.5px/1.8 var(--mono);color:var(--muted);white-space:nowrap}
-ol.story i{position:relative;align-self:stretch}
-ol.story i::before{content:"";position:absolute;left:4px;top:7px;width:10px;height:10px;border-radius:50%;background:currentColor}
-ol.story i::after{content:"";position:absolute;left:8px;top:21px;bottom:-12px;width:2px;background:var(--line)}
-ol.story li:last-child i::after{display:none}
-ol.story div{color:var(--ink)}
-.cite{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;margin:0 1px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font:600 12.5px/1 var(--mono);text-decoration:none;vertical-align:1px;cursor:pointer;border:1px solid transparent}
-a.cite:hover,.cite.on{background:var(--accent);color:#fff}
-.conf{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:15px}
-.conf span{font-weight:600;color:var(--issue);white-space:nowrap}
-.conf em{font-style:normal}
-.foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-.foot button{margin-left:auto;background:transparent;border:1px solid var(--line);border-radius:9px;padding:5px 12px;cursor:pointer;font-size:14px}
-.foot button:hover{border-color:var(--ink)}
-.caret::after{content:"";display:inline-block;width:8px;height:18px;margin-left:3px;vertical-align:-3px;background:var(--accent);animation:blink .7s steps(2) infinite}
+.answer p{margin:0 0 12px;max-width:68ch}
+.answer p.lead{font-size:18.5px;line-height:1.6}
+.answer h3{font:600 17px/1.2 var(--display);margin:26px 0 12px}
+/* the blame gutter: date and source on the left, a rail in the source's colour, then the claim */
+ol.story{list-style:none;margin:0 0 18px;padding:0;display:grid;border-top:1px solid var(--line)}
+ol.story li{display:grid;grid-template-columns:8.2rem 3px minmax(0,1fr);gap:0 14px;border-bottom:1px solid var(--line)}
+ol.story .gut{padding:10px 0;font:13px/1.55 var(--mono);color:var(--muted);display:grid;align-content:start}
+ol.story .gut a,ol.story .gut span{font-weight:500;text-decoration:none;width:max-content}
+ol.story .gut a:hover{text-decoration:underline}
+ol.story .rail{background:currentColor;opacity:.85}
+ol.story li.k-none .rail{background:var(--line)}
+ol.story .txt{padding:10px 0;color:var(--ink)}
+.cite{display:inline-grid;place-items:center;min-width:21px;height:20px;padding:0 5px;margin:0 1px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font:600 12.5px/1 var(--mono);text-decoration:none;vertical-align:1px;cursor:pointer}
+a.cite:hover,.cite.on{background:var(--accent-fill);color:var(--on-accent)}
+a.cite:focus-visible{outline-color:var(--accent-fill)}
+.conf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;margin:6px 0 18px;max-width:68ch}
+.conf .lv{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.conf .bars{display:inline-flex;gap:2px}
+.conf .bars i{width:5px;height:12px;border-radius:1px;background:var(--line)}
+.conf.high .bars i{background:var(--accent-fill)}
+.conf.medium .bars i:nth-child(-n+2){background:var(--amber)}
+.conf.low .bars i:first-child{background:var(--muted)}
+.conf span.why{color:var(--muted);font-size:15px}
+.foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px;padding-top:4px}
+.foot button,.again{margin-left:auto;background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:14px}
+.foot button:hover,.again:hover{border-color:var(--ink)}
+.caret::after{content:"";display:inline-block;width:8px;height:18px;margin-left:3px;vertical-align:-3px;background:var(--ink);animation:blink .7s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
-.err{padding:12px 16px;border-radius:12px;background:var(--accent-soft);color:var(--ink)}
-.composer{padding:12px max(24px,4vw) 18px}
-form{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 18px;transition:border-color .15s}
-form:focus-within{border-color:var(--accent)}
-textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font-size:16px;line-height:1.5;padding:9px 0;max-height:140px}
-#go{width:44px;height:44px;flex:none;border:0;border-radius:13px;background:var(--accent);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
-#go:hover{transform:scale(1.05)}#go:disabled{opacity:.45;cursor:progress;transform:none}
-#go svg{width:20px;height:20px}
-.hint{max-width:820px;margin:8px auto 0;font-size:13px;color:var(--muted);text-align:center}
+.err,.stopped{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-left:3px solid var(--amber);background:var(--panel)}
+.stopped{border-left-color:var(--muted);color:var(--muted)}
+.err p,.stopped p{margin:0;flex:1 1 30ch;color:var(--ink)}
+.stopped p{color:var(--muted)}
+
+/* composer */
+.composer{padding:12px max(24px,4vw) 16px}
+form{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:7px 7px 7px 16px;transition:border-color .15s,box-shadow .15s}
+form:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font-size:16px;line-height:1.5;padding:9px 0;max-height:160px}
+textarea:focus-visible{outline:none}
+textarea:disabled{cursor:not-allowed}
+#go{width:42px;height:42px;flex:none;border:0;border-radius:10px;background:var(--blue);color:var(--on-blue);display:grid;place-items:center}
+#go:hover{opacity:.88}
+#go:disabled{opacity:.35;cursor:not-allowed}
+#go svg{width:19px;height:19px}
+#go.stop{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.hint{max-width:760px;margin:8px auto 0;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+kbd{font:500 12px var(--mono);padding:0 4px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px}
+
+/* evidence panel */
 aside{background:var(--panel);border-left:1px solid var(--line);display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
-.ahead{padding:24px 24px 6px}
-.ahead h2{font:700 26px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 6px}
-.ahead p{margin:0;color:var(--muted);font-size:15px}
-.fig{position:relative;height:250px;margin:8px 14px 0 24px}
+.ahead{padding:26px 24px 4px}
+.ahead h2{font:600 24px/1.1 var(--display);margin:0 0 6px}
+.ahead p{margin:0;color:var(--muted);font-size:14.5px;max-width:52ch}
+.fig{position:relative;height:250px;margin:10px 14px 0 24px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig .lane{stroke:var(--line);stroke-width:1}
 .fig .tick{stroke:var(--line);stroke-dasharray:2 4}
-.fig text{font:13px Inter,sans-serif;fill:var(--muted)}
+.fig text{font:13px var(--sans);fill:var(--muted)}
 .fig .lab{font-weight:600;fill:var(--ink)}
-.fig .yr{font:12.5px var(--mono)}
-.fig .tot{font:600 13px var(--mono)}
-.fig .empty{font-size:14px}
-.fig .lead{fill:currentColor;opacity:.38}
-.fig .trail{fill:none;stroke:var(--ink);stroke-opacity:.45;stroke-width:1.6}
+.fig .yr{font:12px var(--mono)}
+.fig .tot{font:400 12px var(--mono)}
+.fig .lead{fill:currentColor;opacity:.4}
+.fig .wave{fill:currentColor;opacity:.7;transform-box:view-box;transform-origin:0 0;animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:.7;clip-path:inset(0 0 0 0)}}
+.fig .trail{fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.6;stroke-linejoin:round}
 .fig .trail.anim{stroke-dasharray:1;stroke-dashoffset:1;animation:drawline 1.4s ease-out forwards}
 @keyframes drawline{to{stroke-dashoffset:0}}
-.fig .node{cursor:pointer}
+.fig .node{cursor:pointer;outline:none}
 .fig .node circle{fill:currentColor;stroke:var(--panel);stroke-width:2.5;transition:r .2s}
 .fig .node.unc circle{fill:var(--panel);stroke:currentColor;stroke-width:2}
-.fig .node text{font:700 12px var(--mono);fill:var(--panel);text-anchor:middle;pointer-events:none}
+.fig .node text{font:600 12px var(--mono);fill:var(--panel);text-anchor:middle;pointer-events:none}
 .fig .node.unc text{fill:currentColor}
-.fig .node.on circle{r:15;stroke:var(--accent);stroke-width:3}
-.srcs{overflow-y:auto;padding:10px 24px 24px;display:grid;gap:8px;align-content:start}
-.src{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:inherit;background:var(--panel);transition:border-color .15s,background .3s}
-.src:hover,.src.on{border-color:var(--accent)}
-.src.flash{background:var(--accent-soft)}
-.src.unc{opacity:.62}
-.src .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--kc,var(--muted));font:700 12.5px var(--mono)}
+.fig .node.on circle,.fig .node:focus-visible circle{r:15;stroke:var(--accent-fill);stroke-width:3}
+.srcs{overflow-y:auto;padding:12px 24px 28px;display:grid;align-content:start}
+.srcs h3{font:600 15px/1.2 var(--display);margin:4px 0 6px;color:var(--muted)}
+.src{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:11px 10px;margin:0 -10px;border-radius:8px;text-decoration:none;color:inherit;transition:background .2s}
+.src+.src{box-shadow:0 -1px 0 var(--line)}
+.src:hover,.src.on{background:var(--accent-soft);box-shadow:none}
+.src:hover+.src,.src.on+.src{box-shadow:none}
+.src.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%,40%{background:var(--accent-soft)}}
+.src.unc{opacity:.7}
+.src .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--kc,var(--muted));font:600 12.5px var(--mono);margin-top:1px}
 .src.k-commit{--kc:var(--commit)}.src.k-pr{--kc:var(--pr)}.src.k-issue{--kc:var(--issue)}
-.src.unc .n{background:transparent;border:2px solid var(--kc)}.src.unc .n span{color:var(--kc)}
+.src.unc .n{background:transparent;box-shadow:inset 0 0 0 2px var(--kc)}.src.unc .n span{color:var(--kc)}
 .src .n span{color:var(--panel)}
 .src .t{color:var(--ink);font-weight:500;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
-.src .m{font-size:13px;color:var(--muted);margin-top:3px}
-.src .m b{font-weight:600}
-@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(330px,40%)}.figs{display:none}}
-@media(max-width:760px){html,body{height:auto}body{display:block}main{display:block}.chat{display:block}.thread{overflow:visible;padding:20px 16px}.composer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px 14px}aside{border-left:0;border-top:1px solid var(--line)}.srcs{overflow:visible}.sugg{grid-template-columns:minmax(0,1fr)}.tagline{display:none}header{padding:12px 16px}.ahead{padding:20px 16px 4px}.fig{margin:8px 8px 0 16px}.srcs{padding:10px 16px 24px}.user{max-width:92%}}
-@media(max-width:760px){ol.story li{grid-template-columns:18px minmax(0,1fr);gap:0 10px}ol.story time{grid-column:2}ol.story i{grid-column:1;grid-row:1/3}ol.story div{grid-column:2}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fig .trail.anim{stroke-dashoffset:0}}
+.src .m{font-size:13px;color:var(--muted);margin-top:2px}
+.src .m b{font:500 12.5px var(--mono);color:var(--kc)}
+
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(330px,40%)}}
+@media(max-width:760px){
+  html,body{height:auto}body{display:block}main{display:block}.chat{display:block}
+  .thread{overflow:visible;padding:24px 16px}.col{gap:44px}
+  .composer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px 12px;border-top:1px solid var(--line)}
+  .hint{display:none}
+  aside{border-left:0;border-top:1px solid var(--line)}.srcs{overflow:visible;padding:10px 16px 28px}
+  .sugg{grid-template-columns:minmax(0,1fr)}.sugg li:nth-child(odd){border-right:0}.sugg li:nth-child(even) button{padding-left:0}
+  .tagline{display:none}header{padding:10px 16px}.meta{gap:10px}.status span{display:none}
+  .ahead{padding:22px 16px 4px}.fig{margin:8px 8px 0 16px}
+  ol.story li{grid-template-columns:3px minmax(0,1fr)}ol.story .rail{grid-row:1/3;grid-column:1}
+  ol.story .gut{grid-column:2;padding:10px 0 0;grid-auto-flow:column;justify-content:start;gap:12px}ol.story .txt{grid-column:2;padding-top:2px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fig .trail.anim{stroke-dashoffset:0}.thread{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -150,9 +207,9 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:grid;gri
   <h1 class="brand">b<em>LL</em>a<em>M</em>e</h1>
   <span class="tagline">git blame tells you who. bLLaMe tells you why.</span>
   <div class="meta">
-    <div class="figs" id="figs"></div>
     <select id="repo" aria-label="Repository"></select>
-    <span class="pill" id="status"><i></i><span>Checking the model</span></span>
+    <span class="status" id="status" role="status"><i></i><span>Checking the model</span></span>
+    <button type="button" class="theme" id="theme"></button>
   </div>
 </header>
 <main>
@@ -160,10 +217,10 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:grid;gri
     <div class="thread" id="thread"><div class="col" id="col"></div></div>
     <div class="composer">
       <form id="f">
-        <textarea id="q" rows="1" autocomplete="off" placeholder="Ask why something in the code is the way it is" aria-label="Question"></textarea>
-        <button id="go" aria-label="Ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        <textarea id="q" rows="1" autocomplete="off" placeholder="Ask why something is the way it is" aria-label="Question"></textarea>
+        <button id="go" aria-label="Ask"></button>
       </form>
-      <p class="hint">Runs on this machine. Answers cite the repository's own commits, pull requests and issues.</p>
+      <p class="hint"><span><kbd>Enter</kbd> asks, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line</span></p>
     </div>
   </section>
   <aside>
@@ -177,6 +234,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:grid;gri
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const EXAMPLES = {
   "pallets/click": [
     ["A dependency that disappeared", "Why was colorama removed?"],
@@ -185,15 +243,45 @@ const EXAMPLES = {
     ["A behaviour change", "Why did click change how a late KeyboardInterrupt is handled in `Command.main()`?"],
   ],
 };
+// For repositories without curated examples: patterns that fill the box, with the blank selected.
+const PATTERNS = [
+  ["Something that disappeared", "Why was … removed?"],
+  ["Something on its way out", "Why is … deprecated?"],
+  ["A file's odd shape", "Why does `…` work this way?"],
+  ["A change of mind", "Why did … change?"],
+];
 const LANES = [["issue", "Issues"], ["pr", "Pull requests"], ["commit", "Commits"]];
 const KIND = { commit: "Commit", pr: "Pull request", issue: "Issue" };
 const DONE = { plan: "Planned the search", dig_code: "Dug through git history", search: "Searched commits, PRs and issues", follow: "Followed the links", grade: "Checked the evidence", answer: "Wrote the answer" };
 const NEXT = { start: "Planning the search", plan: "Digging through git history", dig_code: "Searching commits, PRs and issues", search: "Following the links", follow: "Checking the evidence", grade: "Deciding whether to dig deeper" };
-const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-let stats = {}, model = "", busy = false, active = null;
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  ask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>',
+  system: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+};
+let stats = {}, model = "", healthy = true, busy = false, active = null, ctrl = null;
 const msgs = [];
 
-const refLabel = (e) => e.kind === "commit" ? e.ref.split(":")[1].slice(0, 8) : (e.kind === "pr" ? "PR #" : "#") + e.ref.split(":")[1];
+const num = (e) => e.ref.split(":")[1];
+const refLabel = (e) => e.kind === "commit" ? num(e).slice(0, 8) : (e.kind === "pr" ? "PR #" : "#") + num(e);
+const longLabel = (e) => `${KIND[e.kind]} ${e.kind === "commit" ? num(e).slice(0, 8) : "#" + num(e)}`;
+
+/* theme: follows the system until chosen, then remembered */
+const THEMES = ["system", "light", "dark"];
+function setTheme(t) {
+  if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const next = THEMES[(THEMES.indexOf(t) + 1) % 3];
+  $("theme").innerHTML = ICON[t];
+  $("theme").title = `Theme: ${t}. Switch to ${next}`;
+  $("theme").setAttribute("aria-label", `Theme: ${t}. Switch to ${next}`);
+  $("theme").dataset.t = t;
+  store.set("bllame.theme", t);
+  draw();
+}
+$("theme").onclick = () => setTheme(THEMES[(THEMES.indexOf($("theme").dataset.t) + 1) % 3]);
 
 function inline(s, sources) {
   return esc(s)
@@ -201,8 +289,16 @@ function inline(s, sources) {
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, list) => list.split(/\s*,\s*/).map((d) => {
       const src = sources && sources[+d - 1];
-      return src ? `<a class="cite" href="${esc(src.url)}" data-n="${d}">${d}</a>` : `<span class="cite">${d}</span>`;
+      return src ? `<a class="cite" href="${esc(src.url)}" data-n="${d}" aria-label="Source ${d}: ${esc(longLabel(src))}">${d}</a>` : `<span class="cite">${d}</span>`;
     }).join(""));
+}
+
+function confidence(rest, sources) {
+  const m = rest.match(/^(high|medium|moderate|low)\b[\s,.:;—–-]*(?:because\s+)?(.*)$/i);
+  const level = m ? m[1].toLowerCase().replace("moderate", "medium") : "";
+  const why = m ? m[2] : rest;
+  const label = level ? level[0].toUpperCase() + level.slice(1) + " confidence" : "Confidence";
+  return `<p class="conf ${level}"><span class="lv"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>${label}</span><span class="why">${why ? inline(why[0].toUpperCase() + why.slice(1), sources) : ""}</span></p>`;
 }
 
 function renderAnswer(text, sources) {
@@ -211,8 +307,9 @@ function renderAnswer(text, sources) {
     if (!story.length) return;
     out.push(`<ol class="story">${story.map(([date, body]) => {
       const n = (body.match(/\[(\d+)/) || [])[1];
-      const kind = sources && n && sources[n - 1] ? sources[n - 1].kind : "";
-      return `<li class="k-${kind || "none"}"><time>${esc(date)}</time><i></i><div>${inline(body, sources)}</div></li>`;
+      const src = sources && n ? sources[n - 1] : null;
+      const ref = src ? `<a href="${esc(src.url)}" target="_blank" rel="noopener" class="k-${src.kind}">${esc(refLabel(src))}</a>` : "";
+      return `<li class="k-${src ? src.kind : "none"}"><div class="gut"><time>${esc(date)}</time>${ref}</div><i class="rail"></i><div class="txt">${inline(body, sources)}</div></li>`;
     }).join("")}</ol>`);
     story = [];
   };
@@ -222,7 +319,7 @@ function renderAnswer(text, sources) {
     const plain = line.replace(/\*\*/g, "").replace(/^#+\s*/, "");
     if (/^how it happened:?$/i.test(plain)) { flush(); out.push("<h3>How it happened</h3>"); continue; }
     const conf = plain.match(/^confidence:\s*(.*)$/i);
-    if (conf) { flush(); out.push(`<p class="conf"><span>Confidence</span><em>${inline(conf[1], sources)}</em></p>`); continue; }
+    if (conf) { flush(); out.push(confidence(conf[1], sources)); continue; }
     const body = line.replace(/^(?:[-*•]|\d+\.)\s+/, "");
     const dated = body.match(/^\**(\d{4}-\d{2}(?:-\d{2})?)\**\s*[:—–-]?\s*(.*)$/);
     if (dated) { story.push([dated[1], dated[2]]); continue; }
@@ -234,39 +331,70 @@ function renderAnswer(text, sources) {
   return out.join("");
 }
 
-async function boot() {
-  const [h, repos] = await Promise.all([
-    fetch("/api/health").then((r) => r.json()).catch(() => null),
-    fetch("/api/repos").then((r) => r.json()).catch(() => []),
-  ]);
-  const ok = h && h.ok && h.chat_model_ready;
+async function health() {
+  const h = await fetch("/api/health").then((r) => r.json()).catch(() => null);
+  healthy = !!(h && h.ok && h.chat_model_ready);
   model = h ? h.chat_model : "";
-  $("status").className = "pill " + (ok ? "ok" : "bad");
-  $("status").lastElementChild.textContent = !h ? "API is down" : !h.ok ? "Ollama is not running" : ok ? `${h.chat_model}, local` : `${h.chat_model} not pulled`;
-  stats = Object.fromEntries(repos.map((r) => [r.repo, r]));
-  $("repo").innerHTML = repos.map((r) => `<option>${esc(r.repo)}</option>`).join("") || "<option>No repository indexed</option>";
-  welcome();
+  const [text, tip] = !h ? ["Server is down", "Start it with: uv run bllame serve"]
+    : !h.ok ? ["Ollama is not running", "Start it with: ollama serve"]
+    : !h.chat_model_ready ? [`${h.chat_model} is not pulled`, `Pull it with: ollama pull ${h.chat_model}`]
+    : [`${h.chat_model}, local`, "The model runs on this machine through Ollama"];
+  $("status").className = "status " + (healthy ? "ok" : "bad");
+  $("status").lastElementChild.textContent = text;
+  $("status").title = tip;
+  return h;
 }
 
-function showFigs() {
-  const s = stats[$("repo").value];
-  $("figs").innerHTML = s ? `<span><b>${fmt(s.commits)}</b> commits</span><span><b>${fmt(s.pull_requests)}</b> PRs</span><span><b>${fmt(s.issues)}</b> issues</span>` : "";
+async function boot() {
+  setTheme(store.get("bllame.theme") || "system");
+  $("go").innerHTML = ICON.ask;
+  const [, repos] = await Promise.all([health(), fetch("/api/repos").then((r) => r.json()).catch(() => [])]);
+  stats = Object.fromEntries(repos.map((r) => [r.repo, r]));
+  // Open on the last repository used, else one with examples, else the biggest.
+  const saved = store.get("bllame.repo");
+  const pick = (stats[saved] && saved) || (repos.find((r) => EXAMPLES[r.repo]) || [...repos].sort((a, b) => b.commits - a.commits)[0] || {}).repo;
+  $("repo").innerHTML = repos.map((r) => `<option${r.repo === pick ? " selected" : ""}>${esc(r.repo)}</option>`).join("") || "<option>No repository indexed</option>";
+  $("repo").disabled = repos.length < 2;
+  welcome();
+}
+window.addEventListener("focus", () => { if (!busy) health(); });
+
+// The repository's history, month by month: what the evidence panel shows before a question.
+const acts = {};
+async function loadActivity(repo) {
+  if (!stats[repo] || acts[repo]) return;
+  acts[repo] = await fetch(`/api/activity?repo=${encodeURIComponent(repo)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if ($("repo").value === repo && !active) panel();
 }
 
 function welcome() {
-  showFigs();
   const repo = $("repo").value;
-  const list = EXAMPLES[repo] || [];
-  $("col").innerHTML = `<div class="bot hello"><div class="av">bL</div><div class="body">
-    <h2>Ask why ${esc(repo)} is the way it is.</h2>
-    <p>I trace the code back through its commits, pull requests and issues, then tell you the story with every claim linked to its source.</p>
-    ${list.length ? `<div class="sugg">${list.map(([tag, q]) => `<button type="button" data-q="${esc(q)}"><small>${esc(tag)}</small><span>${inline(q)}</span></button>`).join("")}</div>` : ""}
-    <p class="local">${esc(model || "A local model")} on Ollama, with LangGraph, Chroma and your repository's history.</p>
-  </div></div>`;
-  $("col").querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => { $("q").value = b.dataset.q; ask(); }));
-  active = null; msgs.length = 0; panel();
+  const indexed = !!stats[repo];
+  $("q").disabled = $("go").disabled = !indexed;
+  if (!indexed) {
+    $("col").innerHTML = `<div class="hello"><h2>Index a repository to begin.</h2>
+      <p>bLLaMe answers from a repository's own commits, pull requests and issues, so it needs one imported first. In a terminal, run</p>
+      <p><code>uv run bllame ingest owner/repo --limit 700</code></p>
+      <p>then reload this page. The first import takes about ten minutes; later ones take seconds.</p></div>`;
+    active = null; msgs.length = 0; panel(); return;
+  }
+  const list = EXAMPLES[repo];
+  const items = list || PATTERNS;
+  $("col").innerHTML = `<div class="hello">
+    <h2>Ask why <span>${esc(repo)}</span> is the way it is.</h2>
+    <p>I trace the code back through its commits, pull requests and issues, then tell the story with every claim linked to its source.</p>
+    ${list ? "" : `<div class="empty-note"><p>No sample questions for this repository yet. Start from a pattern and fill in the blank.</p></div>`}
+    <ul class="sugg">${items.map(([tag, q]) => `<li><button type="button" data-q="${esc(q)}"><span class="q1">${inline(q)}</span><small>${esc(tag)}</small></button></li>`).join("")}</ul>
+  </div>`;
+  $("col").querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => {
+    const q = b.dataset.q, gap = q.indexOf("…");
+    $("q").value = q; grow();
+    if (gap < 0) return ask();
+    $("q").focus(); $("q").setSelectionRange(gap, gap + 1);
+  }));
+  active = null; msgs.length = 0; panel(); loadActivity(repo);
 }
-$("repo").onchange = welcome;
+$("repo").onchange = () => { store.set("bllame.repo", $("repo").value); welcome(); };
 
 const nearBottom = () => $("thread").scrollHeight - $("thread").scrollTop - $("thread").clientHeight < 160;
 const toBottom = (force) => { if (force || nearBottom()) $("thread").scrollTop = $("thread").scrollHeight; };
@@ -275,7 +403,7 @@ function stepRow(node, message, evidence) {
   const ev = (evidence || []).filter(Boolean);
   const chips = ev.slice(0, 6).map((e) => `<a class="chip k-${e.kind}" href="${esc(e.url)}" target="_blank" rel="noopener" title="${esc(e.title)}">${esc(refLabel(e))}</a>`).join("")
     + (ev.length > 6 ? `<span class="chip more">+${ev.length - 6} more</span>` : "");
-  return `<li><i class="ic">${CHECK}</i><div><b>${esc(DONE[node] || node)}</b><p>${inline(message)}</p>${chips ? `<div class="chips">${chips}</div>` : ""}</div></li>`;
+  return `<li><i class="ic">${ICON.check}</i><div><b>${esc(DONE[node] || node)}</b><p>${inline(message)}</p>${chips ? `<div class="chips">${chips}</div>` : ""}</div></li>`;
 }
 
 function pending(m, label) {
@@ -290,23 +418,43 @@ function tick(m) {
     : `<i class="ic spin"></i><span>Investigating, <b>${s} s</b></span>`;
 }
 
+function setBusy(b) {
+  busy = b;
+  $("go").classList.toggle("stop", b);
+  $("go").innerHTML = b ? ICON.stop : ICON.ask;
+  $("go").setAttribute("aria-label", b ? "Stop" : "Ask");
+  $("go").title = b ? "Stop this investigation" : "";
+}
+
+function problem(err) {
+  const msg = String(err && err.message || err);
+  if (err instanceof TypeError) return "The bLLaMe server stopped answering. Check that <code>uv run bllame serve</code> is still running, then ask again.";
+  if (/ollama|connection refused|connecterror|11434/i.test(msg)) return "Ollama isn't answering. Start it with <code>ollama serve</code>, then ask again.";
+  return esc(msg);
+}
+
 async function ask() {
   const question = $("q").value.trim();
-  if (!question || busy) return;
-  busy = true; $("go").disabled = true; $("q").value = ""; grow();
-  $("col").querySelector(".hello .sugg")?.remove();
-  $("col").insertAdjacentHTML("beforeend", `<div class="user">${inline(question)}</div>`);
-  const el = document.createElement("div");
-  el.className = "bot"; el.dataset.i = msgs.length;
-  el.innerHTML = `<div class="av">bL</div><div class="body"><details class="steps" open><summary></summary><ol class="log"></ol></details><div class="answer"></div></div>`;
+  if (!question || busy || $("q").disabled) return;
+  setBusy(true); ctrl = new AbortController();
+  $("q").value = ""; grow();
+  $("col").querySelector(".hello")?.remove();
+  const el = document.createElement("article");
+  el.className = "case"; el.dataset.i = msgs.length;
+  el.innerHTML = `<h2>${inline(question)}</h2><details class="steps" open><summary></summary><ol class="log"></ol></details><div class="answer" aria-live="polite"></div>`;
   $("col").appendChild(el);
   const m = { el, question, leads: new Map(), sources: [], answer: "", steps: 0, t0: Date.now(), done: false };
   msgs.push(m); active = m;
   pending(m, NEXT.start); tick(m); panel(); toBottom(true);
   const timer = setInterval(() => tick(m), 1000);
   let text = "";
+  const again = (cls, html) => {
+    const a = m.el.querySelector(".answer");
+    a.insertAdjacentHTML("beforeend", `<div class="${cls}"><p>${html}</p><button type="button" class="again">Ask again</button></div>`);
+    a.querySelector(".again").onclick = () => { $("q").value = question; ask(); };
+  };
   try {
-    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, repo: $("repo").value }) });
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, repo: $("repo").value }), signal: ctrl.signal });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
     const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
     for (;;) {
@@ -339,11 +487,12 @@ async function ask() {
     }
   } catch (err) {
     pending(m, null);
-    m.el.querySelector(".answer").innerHTML = `<p class="err">Something went wrong: ${esc(err.message || err)}</p>`;
+    if (err.name === "AbortError") again("stopped", `Stopped after ${Math.round((Date.now() - m.t0) / 1000)} s.`);
+    else { again("err", problem(err)); health(); }
   } finally {
     clearInterval(timer); m.done = true; tick(m);
     m.el.querySelector(".answer").classList.remove("caret");
-    busy = false; $("go").disabled = false; $("q").focus();
+    setBusy(false); ctrl = null; $("q").focus();
   }
 }
 
@@ -357,20 +506,23 @@ function finish(m, data) {
   a.innerHTML = renderAnswer(data.answer, m.sources) +
     `<div class="foot"><span>${cited} of ${m.sources.length} sources cited. Point at a number to see its source.</span><button type="button" class="copy">Copy answer</button></div>`;
   a.querySelector(".copy").onclick = (e) => {
-    const refs = m.sources.map((s) => `[${s.n}] ${KIND[s.kind]} ${refLabel(s)}: ${s.title} (${s.date}) ${s.url}`).join("\n");
+    const refs = m.sources.map((s) => `[${s.n}] ${longLabel(s)}: ${s.title} (${s.date}) ${s.url}`).join("\n");
     navigator.clipboard?.writeText(`${m.question}\n\n${m.answer}\n\nSources\n${refs}`);
     e.target.textContent = "Copied";
     setTimeout(() => (e.target.textContent = "Copy answer"), 1500);
   };
   if (active === m) panel();
-  $("thread").scrollTop = m.el.offsetTop - $("col").offsetTop + 8;
+  $("thread").scrollTop = m.el.offsetTop - $("col").offsetTop;
   setTimeout(() => (m.fresh = false), 1600);
 }
 
 function panel() {
   const m = active;
   if (!m) {
-    $("finding").textContent = "Every source bLLaMe finds lands here, by date and type.";
+    const a = acts[$("repo").value];
+    $("finding").textContent = a && a.months.length
+      ? `${$("repo").value} from ${a.months[0].slice(0, 4)} to ${a.months.at(-1).slice(0, 4)}, month by month. Ask a question and its sources land here.`
+      : "Every source bLLaMe finds lands here, by date and type.";
     $("srcs").innerHTML = "";
   } else if (!m.sources.length) {
     $("finding").textContent = m.leads.size ? `${m.leads.size} leads found so far. The strongest become sources.` : "Looking for the first leads.";
@@ -378,12 +530,12 @@ function panel() {
   } else {
     const years = m.sources.map((s) => s.date.slice(0, 4));
     const lo = years.reduce((a, b) => (a < b ? a : b)), hi = years.reduce((a, b) => (a > b ? a : b));
-    $("finding").textContent = `${m.sources.length} sources ${lo === hi ? "from " + lo : `from ${lo} to ${hi}`}, chosen from ${m.leads.size} leads. Filled dots are cited in the answer.`;
-    $("srcs").innerHTML = m.sources.map((s) => `
+    $("finding").textContent = `${m.sources.length} sources ${lo === hi ? "from " + lo : `from ${lo} to ${hi}`}, chosen from ${m.leads.size} leads. Filled dots are cited in the answer; the line follows the story.`;
+    $("srcs").innerHTML = `<h3>Sources</h3>` + m.sources.map((s) => `
       <a class="src k-${s.kind} ${s.cited ? "" : "unc"}" id="src-${s.n}" data-n="${s.n}" href="${esc(s.url)}" target="_blank" rel="noopener">
         <div class="n"><span>${s.n}</span></div>
         <div><div class="t">${esc(s.title)}</div>
-        <div class="m"><b>${KIND[s.kind]} ${esc(refLabel(s))}</b>, ${esc(s.date)}${s.cited ? "" : ", not cited"}</div></div>
+        <div class="m"><b>${esc(longLabel(s))}</b>, ${esc(s.date)}${s.cited ? "" : ", not cited"}</div></div>
       </a>`).join("");
   }
   draw();
@@ -392,7 +544,7 @@ function panel() {
 function draw() {
   const box = $("tl"), W = box.clientWidth, H = box.clientHeight;
   if (!W) return;
-  const m = active, L = W < 400 ? 92 : 108, R = 16, T = 10, B = 30, laneH = (H - T - B) / 3;
+  const m = active, L = W < 400 ? 104 : 120, R = 16, T = 10, B = 30, laneH = (H - T - B) / 3;
   const laneY = (k) => T + laneH * (LANES.findIndex((l) => l[0] === k) + 0.5);
   const src = m ? m.sources : [];
   const used = new Set(src.map((s) => s.ref));
@@ -402,9 +554,33 @@ function draw() {
   const totals = { issue: s.issues, pr: s.pull_requests, commit: s.commits };
   let svg = LANES.map(([k, label]) => {
     const y = laneY(k);
-    return `<line class="lane" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="lab" x="0" y="${y + 5}">${label}</text>` +
-      (all.length ? "" : `<text class="tot" x="${W - R}" y="${y - 8}" text-anchor="end">${fmt(totals[k])} indexed</text>`);
+    const lab = all.length ? y + 4.5 : y - 3;
+    return `<line class="lane" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><circle class="k-${k}" cx="4" cy="${lab - 4.5}" r="4" fill="currentColor"/><text class="lab" x="15" y="${lab}">${label}</text>` +
+      (all.length ? "" : `<text class="tot" x="15" y="${lab + 17}">${fmt(totals[k])}</text>`);
   }).join("");
+  const act = acts[$("repo").value];
+  if (!all.length && act && act.months.length) {
+    // A waveform per lane: each month a bar mirrored about the lane line, height by sqrt(count)
+    // so quiet years still show. Year ticks sit on the same linear month scale.
+    const n = act.months.length, x0 = L + 6, x1 = W - R, step = (x1 - x0) / n, bw = Math.max(1, step * 0.72);
+    let lastTick = -1e9;
+    const every = Math.ceil(n / 12 / Math.max(1, Math.floor((x1 - x0) / 44)));
+    act.months.forEach((mo, i) => {
+      const xx = x0 + i * step;
+      if (!mo.endsWith("-01") || xx - lastTick < 40 || (+mo.slice(0, 4)) % every) return;
+      lastTick = xx;
+      svg += `<line class="tick" x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${T}" y2="${H - B}"/><text class="yr" x="${xx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${mo.slice(0, 4)}</text>`;
+    });
+    svg += LANES.map(([k], li) => {
+      const vals = act[k] || [], max = Math.max(1, ...vals), y = laneY(k), h = laneH * 0.42;
+      const d = vals.map((v, i) => {
+        if (!v) return "";
+        const hh = Math.max(1, h * Math.sqrt(v / max));
+        return `M${(x0 + i * step).toFixed(1)} ${(y - hh).toFixed(1)}h${bw.toFixed(1)}v${(2 * hh).toFixed(1)}h-${bw.toFixed(1)}z`;
+      }).join("");
+      return `<path class="wave k-${k}" style="animation-delay:${li * 120}ms" d="${d}"/>`;
+    }).join("");
+  }
   if (all.length) {
     // Story-order scale: half true time, half even spacing, so a burst of activity in one month
     // stays readable. Year ticks are placed with the same mapping, so dates stay honest.
@@ -438,7 +614,7 @@ function draw() {
       }
     }
     svg += leads.map((e) => [e, x(Date.parse(e.date))]).filter(([, v]) => inside(v))
-      .map(([e, v]) => `<circle class="lead k-${e.kind}" cx="${v.toFixed(1)}" cy="${laneY(e.kind)}" r="4.5"/>`).join("");
+      .map(([e, v]) => `<circle class="lead k-${e.kind}" cx="${v.toFixed(1)}" cy="${laneY(e.kind)}" r="4.5"><title>${esc(longLabel(e))}: ${esc(e.title)}</title></circle>`).join("");
     const last = {}, OFF = [0, -24, 24];
     const pts = src.map((e) => {
       const px = x(Date.parse(e.date)), prev = last[e.kind];
@@ -448,9 +624,9 @@ function draw() {
     });
     const order = [...pts].sort((p, q) => p.e.n - q.e.n);
     if (order.length > 1) svg += `<path class="trail ${m.fresh ? "anim" : ""}" pathLength="1" d="${order.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")}"/>`;
-    svg += pts.map((p) => `<g class="node k-${p.e.kind} ${p.e.cited ? "" : "unc"}" data-n="${p.e.n}"><title>${esc(p.e.title)}</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"/><text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}">${p.e.n}</text></g>`).join("");
+    svg += pts.map((p) => `<g class="node k-${p.e.kind} ${p.e.cited ? "" : "unc"}" data-n="${p.e.n}" tabindex="0" role="button" aria-label="Source ${p.e.n}: ${esc(longLabel(p.e))}, ${esc(p.e.date)}, ${esc(p.e.title)}"><title>${esc(longLabel(p.e))}: ${esc(p.e.title)}</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"/><text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}">${p.e.n}</text></g>`).join("");
   }
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="Timeline of sources">${svg}</svg>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Timeline of sources">${svg}</svg>`;
 }
 const ro = new ResizeObserver(() => draw());
 ro.observe($("tl"));
@@ -462,27 +638,35 @@ function light(n, flash) {
   if (active) active.el.querySelectorAll(`.cite[data-n="${n}"]`).forEach((e) => e.classList.add("on"));
   if (flash) {
     const card = $("src-" + n);
-    if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); }
+    if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
   }
 }
 function owner(el) {
-  const b = el.closest(".bot[data-i]");
+  const b = el.closest(".case[data-i]");
   const m = b && msgs[+b.dataset.i];
   if (m && m !== active) { active = m; panel(); }
 }
+// Citations, source rows and timeline dots all point at the same source: hover or focus any one lights the rest.
 $("col").addEventListener("mouseover", (e) => { const c = e.target.closest("a.cite"); if (c) { owner(c); light(c.dataset.n); } });
 $("col").addEventListener("mouseout", (e) => { if (e.target.closest("a.cite")) light(null); });
+$("col").addEventListener("focusin", (e) => { const c = e.target.closest("a.cite"); if (c) { owner(c); light(c.dataset.n); } });
+$("col").addEventListener("focusout", (e) => { if (e.target.closest("a.cite")) light(null); });
 $("col").addEventListener("click", (e) => { const c = e.target.closest("a.cite"); if (!c) return; e.preventDefault(); owner(c); light(c.dataset.n, true); });
 $("srcs").addEventListener("mouseover", (e) => { const c = e.target.closest(".src"); if (c) light(c.dataset.n); });
 $("srcs").addEventListener("mouseout", () => light(null));
+$("srcs").addEventListener("focusin", (e) => { const c = e.target.closest(".src"); if (c) light(c.dataset.n); });
+$("srcs").addEventListener("focusout", () => light(null));
 $("tl").addEventListener("mouseover", (e) => { const g = e.target.closest(".node"); if (g) light(g.dataset.n); });
 $("tl").addEventListener("mouseout", () => light(null));
+$("tl").addEventListener("focusin", (e) => { const g = e.target.closest(".node"); if (g) light(g.dataset.n); });
+$("tl").addEventListener("focusout", () => light(null));
 $("tl").addEventListener("click", (e) => { const g = e.target.closest(".node"); if (g) light(g.dataset.n, true); });
+$("tl").addEventListener("keydown", (e) => { const g = e.target.closest(".node"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); light(g.dataset.n, true); } });
 
-const grow = () => { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 140) + "px"; };
+const grow = () => { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 160) + "px"; };
 $("q").addEventListener("input", grow);
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
-$("f").onsubmit = (e) => { e.preventDefault(); ask(); };
+$("f").onsubmit = (e) => { e.preventDefault(); if (busy) ctrl?.abort(); else ask(); };
 boot();
 }
 </script>

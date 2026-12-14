@@ -142,3 +142,21 @@ def test_duplicates_keep_a_pr_and_its_issue_with_the_same_title():
 def test_duplicates_leave_commits_alone():
     evidence = {e["ref"]: e for e in [titled("commit:aaaa1111", "Merge branch 'stable'"), titled("commit:bbbb2222", "Merge branch 'stable'")]}
     assert drop_duplicates(["commit:aaaa1111", "commit:bbbb2222"], evidence) == ["commit:aaaa1111", "commit:bbbb2222"]
+
+
+def test_activity_fills_empty_months():
+    import sqlite3
+
+    from bllame.store import SCHEMA, activity
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA)
+    conn.execute("INSERT INTO commits (repo, sha, date) VALUES ('o/r', 'a', '2023-11-02T10:00:00Z')")
+    conn.execute("INSERT INTO commits (repo, sha, date) VALUES ('o/r', 'b', '2023-11-20T10:00:00Z')")
+    conn.execute("INSERT INTO issues (repo, number, created_at) VALUES ('o/r', 1, '2024-01-05T00:00:00Z')")
+    conn.execute("INSERT INTO prs (repo, number, created_at) VALUES ('x/y', 9, '2020-01-01T00:00:00Z')")
+    got = activity(conn, "o/r")
+    assert got["months"] == ["2023-11", "2023-12", "2024-01"]
+    assert got["commit"] == [2, 0, 0] and got["issue"] == [0, 0, 1] and got["pr"] == [0, 0, 0]
+    assert activity(conn, "none/here") == {"months": [], "commit": [], "pr": [], "issue": []}

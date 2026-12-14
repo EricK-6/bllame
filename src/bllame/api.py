@@ -63,6 +63,12 @@ def repos() -> list[dict]:
     return [store.stats(conn, r) for r in store.indexed_repos(conn)]
 
 
+@app.get("/api/activity")
+def activity(repo: str | None = None) -> dict:
+    """Commits, PRs and issues per month: the web UI draws the repository's history from it."""
+    return store.activity(store.connect(), _repo(repo))
+
+
 @app.post("/api/ask")
 def ask_stream(body: Ask) -> StreamingResponse:
     """Server-sent events: `step` for each investigation step, `token` while the answer is
