@@ -14,7 +14,7 @@ Everything runs on your machine: no API keys and no cost.
 
 ![bLLaMe investigating why isolated_filesystem is deprecated](docs/demo.gif)
 
-In the web UI, each question opens its own investigation. Before you ask, the evidence panel draws the repository's whole history, month by month, in lanes for issues, pull requests and commits. While the agent works you see each step, and every lead it finds lands on that timeline. When the answer arrives, its sources are numbered and joined in story order, and the story reads like `git blame` for a decision: dates and sources in a gutter, each claim beside them. Pointing at a citation lights up its source. You can stop an investigation at any time, and the page follows your system's light or dark mode.
+In the web UI, each question opens its own investigation. Before you ask, the evidence panel draws the repository's whole history, month by month, in lanes for issues, pull requests and commits. While the agent works you see each step, and every lead it finds lands on that timeline. When the answer arrives, its sources are numbered and joined in story order, and the story reads like `git blame` for a decision: dates and sources in a gutter, each claim beside them. Pointing at a citation lights up its source. You can stop an investigation at any time, and the page follows your system's light or dark mode. (The clip above shortens the wait for the model.)
 
 The same investigation from the terminal, recorded from a real run against [pallets/click](https://github.com/pallets/click) (long waits for the model are shortened):
 
