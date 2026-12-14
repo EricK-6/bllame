@@ -523,13 +523,18 @@ Rules:
 - If the evidence shows what changed but not why, say so plainly and use low confidence."""
 
 
-def answer(state: State) -> dict:
+def answer_items(state: State) -> list[Evidence]:
+    """The evidence the answer is written from, in the numbered order its citations use."""
     evidence = state.get("evidence", {})
     items = [evidence[r] for r in state.get("relevant", []) if r in evidence]
+    return sorted(items, key=lambda e: e["date"])  # chronological, so the story reads in order
+
+
+def answer(state: State) -> dict:
+    items = answer_items(state)
     if not items:
         msg = "I couldn't find anything in this repository's history about that. Try naming a file, function or option."
         return {"answer": msg, "sources": []} | step("answer", "Nothing to answer from")
-    items.sort(key=lambda e: e["date"])  # chronological, so the story reads in order
     per_item = ANSWER_BUDGET // len(items)
     blocks = []
     for i, e in enumerate(items, 1):
@@ -588,6 +593,37 @@ def fix_citations(text: str, items: list[Evidence]) -> str:
     return re.sub(r"\[([^\[\]]{1,40})\]", repl, text)
 
 
+class CitationStream:
+    """fix_citations for an answer that arrives in pieces: text after an unclosed "[" is held
+    back until its "]" arrives, so a reader never sees "[108786ce]" before it becomes "[3]"."""
+
+    def __init__(self, items: list[Evidence]):
+        self.items, self.held = items, ""
+
+    def feed(self, text: str) -> str:
+        self.held += text
+        out = []
+        while (i := self.held.find("[")) >= 0:
+            out.append(self.held[:i])
+            self.held = self.held[i:]
+            j = self.held.find("]")
+            if j >= 0:
+                out.append(fix_citations(self.held[: j + 1], self.items))
+                self.held = self.held[j + 1:]
+            elif len(self.held) > 41 or "\n" in self.held:  # too long or broken to be a citation
+                out.append(self.held[0])
+                self.held = self.held[1:]
+            else:
+                return "".join(out)
+        out.append(self.held)
+        self.held = ""
+        return "".join(out)
+
+    def flush(self) -> str:
+        rest, self.held = self.held, ""
+        return rest
+
+
 # ---------------------------------------------------------------- graph
 
 
@@ -618,14 +654,23 @@ def investigate_stream(repo: str, question: str):
     """Yield ("step", trail_entry) as nodes finish, ("token", text) while the answer is written,
     and finally ("done", final_state)."""
     final: dict = {"repo": repo, "question": question}
+    cites: CitationStream | None = None  # citations are fixed as the answer streams, not after
     for mode, payload in graph().stream(
         {"repo": repo, "question": question}, stream_mode=["updates", "messages"]
     ):
         if mode == "messages":
             chunk, meta = payload
             if meta.get("langgraph_node") == "answer" and chunk.content:
-                yield "token", chunk.content
+                cites = cites or CitationStream(answer_items(final))
+                if text := cites.feed(chunk.content):
+                    yield "token", text
             continue
+        if cites and "answer" in payload:  # the answer is written: release what was held back
+            rest, written = cites.flush(), (payload["answer"] or {}).get("answer", "")
+            if "(Note: citation" in written:  # the note answer() adds about citations that match nothing
+                rest += "\n\n(Note: citation" + written.split("(Note: citation", 1)[1]
+            if rest:
+                yield "token", rest
         for node, update in payload.items():
             if not update:
                 continue

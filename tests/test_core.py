@@ -160,3 +160,26 @@ def test_activity_fills_empty_months():
     assert got["months"] == ["2023-11", "2023-12", "2024-01"]
     assert got["commit"] == [2, 0, 0] and got["issue"] == [0, 0, 1] and got["pr"] == [0, 0, 0]
     assert activity(conn, "none/here") == {"months": [], "commit": [], "pr": [], "issue": []}
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 5, 8, 40])
+def test_citation_stream_matches_fix_citations_however_the_text_is_split(size):
+    from bllame.agent import CitationStream
+
+    text = (
+        "Removed [74546476] after [PR #3505, #2986] and [1]. Arrays [0:3] stay, as does a\n"
+        "[bracket that opens\nand never closes, or one far too long to be a citation at all, ever] and [2]"
+    )
+    stream = CitationStream(ITEMS)
+    out = "".join(stream.feed(text[i:i + size]) for i in range(0, len(text), size)) + stream.flush()
+    assert out == fix_citations(text, ITEMS)
+    assert out.startswith("Removed [1] after [2][3] and [1].")
+
+
+def test_citation_stream_holds_only_an_open_bracket():
+    from bllame.agent import CitationStream
+
+    stream = CitationStream(ITEMS)
+    assert stream.feed("as shown in [745") == "as shown in "
+    assert stream.feed("46476] today") == "[1] today"
+    assert stream.feed(" [unfinished") == " " and stream.flush() == "[unfinished"
