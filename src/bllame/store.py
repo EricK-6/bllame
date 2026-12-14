@@ -245,5 +245,24 @@ def stats(conn: sqlite3.Connection, repo: str) -> dict:
     }
 
 
+def activity(conn: sqlite3.Connection, repo: str) -> dict:
+    """Items per month for each kind, over the months the index covers (for the web UI's
+    picture of a repository's history). Months with no activity are filled with zeros."""
+    queries = {
+        "commit": "SELECT substr(date,1,7) m, COUNT(*) c FROM commits WHERE repo=? AND date>'' GROUP BY m",
+        "pr": "SELECT substr(created_at,1,7) m, COUNT(*) c FROM prs WHERE repo=? AND created_at>'' GROUP BY m",
+        "issue": "SELECT substr(created_at,1,7) m, COUNT(*) c FROM issues WHERE repo=? AND created_at>'' GROUP BY m",
+    }
+    counts = {k: {r["m"]: r["c"] for r in conn.execute(q, (repo,))} for k, q in queries.items()}
+    seen = sorted({m for c in counts.values() for m in c})
+    if not seen:
+        return {"months": [], **{k: [] for k in queries}}
+    months, (y, mo) = [], map(int, seen[0].split("-"))
+    while (last := f"{y:04d}-{mo:02d}") <= seen[-1]:
+        months.append(last)
+        y, mo = (y + 1, 1) if mo == 12 else (y, mo + 1)
+    return {"months": months, **{k: [c.get(m, 0) for m in months] for k, c in counts.items()}}
+
+
 def indexed_repos(conn: sqlite3.Connection) -> list[str]:
     return [r["repo"] for r in conn.execute("SELECT repo FROM repos ORDER BY repo")]
