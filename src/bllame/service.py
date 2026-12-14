@@ -22,7 +22,10 @@ def resolve_repo(repo: str | None) -> str:
         return repos[0]
     if not repos:
         raise ValueError("No repository is indexed yet. Run `bllame ingest owner/name` first.")
-    raise ValueError(f"Several repositories are indexed ({', '.join(repos)}); say which one.")
+    raise ValueError(
+        f"Several repositories are indexed ({', '.join(repos)}). Pick one with --repo, "
+        f"e.g. --repo {repos[0]}, or set BLLAME_REPO."
+    )
 
 
 def require_indexed(repo: str) -> None:
