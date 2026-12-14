@@ -34,8 +34,12 @@ def ask(
     """Investigate a question and print the cited answer, showing each step as it happens."""
     from .agent import investigate_stream
 
-    r = service.resolve_repo(repo)
-    service.require_indexed(r)
+    try:
+        r = service.resolve_repo(repo)
+        service.require_indexed(r)
+    except ValueError as exc:  # a usage problem, not a crash: say what to do, skip the traceback
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
     streamed = False
     for kind, data in investigate_stream(r, question):
         if kind == "step":
