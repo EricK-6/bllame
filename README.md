@@ -14,12 +14,16 @@ Everything runs on your machine: no API keys and no cost.
 
 ![bLLaMe investigating why isolated_filesystem is deprecated](docs/demo.gif)
 
-The web UI is a chat. While the agent works you see each step, and every lead it finds appears on the evidence trail: a timeline with lanes for issues, pull requests and commits. When the answer arrives, the sources it used are numbered on that timeline and joined in story order. Pointing at a citation in the answer lights up its source.
+In the web UI, each question opens its own investigation. Before you ask, the evidence panel draws the repository's whole history, month by month, in lanes for issues, pull requests and commits. While the agent works you see each step, and every lead it finds lands on that timeline. When the answer arrives, its sources are numbered and joined in story order, and the story reads like `git blame` for a decision: dates and sources in a gutter, each claim beside them. Pointing at a citation lights up its source. You can stop an investigation at any time, and the page follows your system's light or dark mode.
 
-A real run, against [pallets/click](https://github.com/pallets/click):
+The same investigation from the terminal, recorded from a real run against [pallets/click](https://github.com/pallets/click) (long waits for the model are shortened):
+
+![bLLaMe in the terminal, explaining why colorama was removed](docs/demo-cli.webp)
+
+The same run as text:
 
 ```
-$ bllame ask "Why was colorama removed?"
+$ bllame ask "Why was colorama removed?" --repo pallets/click
      plan  Focusing on code terms `colorama`. Queries: why was colorama removed
  dig_code  `git log -S colorama` found 2 commits → 2 commits
    search  Semantic search ('Why was colorama removed?'; 'why was colorama removed') → 10 items
@@ -115,7 +119,7 @@ ollama pull qwen3:4b-instruct && ollama pull nomic-embed-text
 uv sync
 
 uv run bllame ingest pallets/click --limit 700   # about 10 min on an 8 GB M2; later syncs take seconds
-uv run bllame ask "Why was colorama removed?"
+uv run bllame ask "Why was colorama removed?"     # with several repos indexed, add --repo owner/name
 uv run bllame serve                               # web UI at http://127.0.0.1:8765
 ```
 
@@ -178,6 +182,7 @@ Each JSONL line is `{"repo": ..., "question": ..., "expect": ["pr:123", "issue:4
 | `POST /api/sync` | Incremental ingest |
 | `POST /api/github/webhook` | GitHub event → background sync of that repo |
 | `GET /api/health`, `GET /api/repos` | Status |
+| `GET /api/activity?repo=` | Commits, PRs and issues per month (the web UI draws the repo's history from it) |
 
 ## Configuration
 
